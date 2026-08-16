@@ -10,7 +10,10 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    # Not macos-latest: that is macOS 15 or newer, whose SDK has obsoleted
+    # CGWindowListCreateImage, which the vendored JUCE still calls. Moving to a
+    # newer runner means updating JUCE or replacing that call.
+    runs-on: macos-14
 
     steps:
       - uses: actions/checkout@v4
