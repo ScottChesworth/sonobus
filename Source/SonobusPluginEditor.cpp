@@ -752,7 +752,7 @@ SonobusAudioProcessorEditor::SonobusAudioProcessorEditor (SonobusAudioProcessor&
     mPatchbayButton->setButtonText(TRANS("Patchbay"));
     mPatchbayButton->addListener(this);
 
-    mSetupAudioButton = std::make_unique<SonoTextButton>("directconnect");
+    mSetupAudioButton = std::make_unique<SonoTextButton>("setupaudio");
     mSetupAudioButton->setButtonText(TRANS("Setup Audio"));
     mSetupAudioButton->addListener(this);
     mSetupAudioButton->setTextJustification(Justification::centred);
@@ -803,6 +803,8 @@ SonobusAudioProcessorEditor::SonobusAudioProcessorEditor (SonobusAudioProcessor&
 
     mMainViewport = std::make_unique<Viewport>();
     mMainViewport->setViewedComponent(mMainContainer.get(), false);
+    // a Viewport makes itself focusable, which is an unnamed tab stop
+    mMainViewport->setWantsKeyboardFocus(false);
 
     mMainContainer->addAndMakeVisible(mPeerContainer.get());
 
@@ -1328,7 +1330,10 @@ SonobusAudioProcessorEditor::SonobusAudioProcessorEditor (SonobusAudioProcessor&
 #if (JUCE_WINDOWS || JUCE_LINUX)
         mMenuBar = std::make_unique<MenuBarComponent>(menuBarModel.get());
         //mMenuBar->setFocusContainerType(FocusContainerType::keyboardFocusContainer);
-        mMenuBar->setWantsKeyboardFocus(true);
+        // JUCE marks the menu bar's accessibility state as ignored, so a screen
+        // reader can make nothing of it and it only reads as the window name.
+        // Alt still opens the menu, which does not depend on focus.
+        mMenuBar->setWantsKeyboardFocus(false);
         addAndMakeVisible(mMenuBar.get());
 #endif
 
@@ -1357,8 +1362,9 @@ SonobusAudioProcessorEditor::SonobusAudioProcessorEditor (SonobusAudioProcessor&
     updateUseKeybindings();
         
     commandManager.commandStatusChanged();
-    
-    setWantsKeyboardFocus(true);
+
+    // deliberately not keyboard focusable: as the window's only content it has
+    // no siblings to tab to, so it is just an unnamed stop in the tab order
     
     startTimer(PeriodicUpdateTimerId, 1000);
 
