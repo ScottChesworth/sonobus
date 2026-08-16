@@ -448,7 +448,16 @@ private:
                     movedEndpoint = nextEndpoint;
                 }
 
-                *pRetVal = numMoved;
+                // Move is defined as returning a negative count when it moves
+                // backwards. Returning the magnitude instead makes a client
+                // think nothing moved: NVDA reads the character it is about to
+                // delete only if this is negative, so backspace announced an
+                // empty string, spoken as "blank".
+                *pRetVal = count > 0 ? numMoved : -numMoved;
+
+                // and the range has to actually move, rather than being
+                // re-expanded where it already was
+                selectionRange = Range<int> (movedEndpoint, movedEndpoint);
 
                 ExpandToEnclosingUnit (unit);
                 return S_OK;
