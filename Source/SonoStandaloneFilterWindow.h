@@ -858,6 +858,10 @@ public:
         setTitleBarButtonsRequired (DocumentWindow::minimiseButton | DocumentWindow::closeButton | DocumentWindow::maximiseButton, false);
 
         Component::addAndMakeVisible (optionsButton);
+        // with a native title bar this is laid out at a negative height, so it
+        // is not actually visible, but it still took a place in the tab order
+        // and reads as the window. Everything it offers is on the menu bar.
+        optionsButton.setWantsKeyboardFocus (false);
         optionsButton.addListener (this);
         optionsButton.setTriggeredOnMouseDown (true);
         setUsingNativeTitleBar(true);
