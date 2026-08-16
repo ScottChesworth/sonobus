@@ -56,6 +56,46 @@ void SonoChoiceButton::setSelectedItemIndex(int index, NotificationType notifica
     repaint();
 }
 
+// Matches ComboBox::keyPressed, which this widget reports itself as to screen
+// readers. Return is left to Button, which uses it to open the popup.
+bool SonoChoiceButton::keyPressed (const KeyPress& key)
+{
+    // alt-down opens the list, as it does for a native combo box
+    if (key.getModifiers().isAltDown() && key.isKeyCode(KeyPress::downKey)) {
+        showPopup();
+        return true;
+    }
+
+    if (key == KeyPress::upKey || key == KeyPress::leftKey) {
+        return nudgeSelectedItem(-1);
+    }
+
+    if (key == KeyPress::downKey || key == KeyPress::rightKey) {
+        return nudgeSelectedItem(1);
+    }
+
+    return SonoTextButton::keyPressed(key);
+}
+
+bool SonoChoiceButton::nudgeSelectedItem(int delta)
+{
+    for (int i = selIndex + delta; i >= 0 && i < items.size(); i += delta) {
+        if (items[i].disabled || items[i].separator) {
+            continue;
+        }
+
+        setSelectedItemIndex(i, sendNotification);
+
+        if (auto * handler = getAccessibilityHandler()) {
+            handler->notifyAccessibilityEvent (AccessibilityEvent::valueChanged);
+        }
+
+        return true;
+    }
+
+    return false;
+}
+
 void SonoChoiceButton::setSelectedId(int ident, NotificationType notification)
 {
     for (int i=0; i < idList.size(); ++i) {
@@ -214,7 +254,8 @@ public:
     explicit SonoChoiceButtonAccessibilityHandler (SonoChoiceButton& comboBoxToWrap)
         : AccessibilityHandler (comboBoxToWrap,
                                 AccessibilityRole::comboBox,
-                                getAccessibilityActions (comboBoxToWrap)),
+                                getAccessibilityActions (comboBoxToWrap),
+                                { std::make_unique<SonoChoiceValueInterface> (comboBoxToWrap) }),
           comboBox (comboBoxToWrap)
     {
     }
@@ -226,9 +267,31 @@ public:
         return comboBox.isPopupActive() ? state.withExpanded() : state.withCollapsed();
     }
 
-    String getTitle() const override  { return comboBox.getTitle() + ", " + comboBox.getCurrentText(); }
+    // the value now comes from the value interface, so the title is just the
+    // label, falling back to the value for controls that were never given one
+    String getTitle() const override
+    {
+        auto title = comboBox.getTitle();
+        return title.isNotEmpty() ? title : comboBox.getCurrentText();
+    }
 
 private:
+    class SonoChoiceValueInterface final : public AccessibilityTextValueInterface
+    {
+    public:
+        explicit SonoChoiceValueInterface (SonoChoiceButton& comboBoxToWrap)
+            : comboBox (comboBoxToWrap)
+        {
+        }
+
+        bool isReadOnly() const override                 { return true; }
+        String getCurrentValueAsString() const override  { return comboBox.getCurrentText(); }
+        void setValueAsString (const String&) override   {}
+
+    private:
+        SonoChoiceButton& comboBox;
+    };
+
     static AccessibilityActions getAccessibilityActions (SonoChoiceButton& comboBox)
     {
         return AccessibilityActions().addAction (AccessibilityActionType::press,    [&comboBox] { comboBox.showPopup(); })

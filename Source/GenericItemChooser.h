@@ -25,7 +25,7 @@ struct GenericItemChooserItem
     bool disabled = false;
 };
 
-class GenericItemChooser : public Component, public ListBoxModel, public Button::Listener
+class GenericItemChooser : public Component, public ListBoxModel, public Button::Listener, public KeyListener
 {
 public:
     GenericItemChooser(const Array<GenericItemChooserItem> & items_, int tag=0);
@@ -62,6 +62,9 @@ public:
 
     // move accessibility focus onto a row, so screen readers announce it
     void focusRowForAccessibility(int row);
+
+    // intercepts alt-up before the ListBox treats it as a plain up arrow
+    bool keyPressed (const KeyPress& key, Component* originatingComponent) override;
     
     //==============================================================================
     void resized() override;

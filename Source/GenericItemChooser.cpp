@@ -106,7 +106,8 @@ GenericItemChooser::GenericItemChooser(const Array<GenericItemChooserItem> & ite
     table.setRowClickedOnMouseDown(false);
     table.setMultipleSelectionEnabled (false);
     table.setRowHeight(rowHeight);
-   
+    table.addKeyListener(this);
+
     int newh = (rowHeight) * numRows + 4;
     setSize(getAutoWidth(), newh);
 
@@ -114,6 +115,21 @@ GenericItemChooser::GenericItemChooser(const Array<GenericItemChooserItem> & ite
 
 GenericItemChooser::~GenericItemChooser()
 {
+    table.removeKeyListener(this);
+}
+
+// ListBox::keyPressed ignores modifiers, so alt-up would otherwise just move
+// the selection up instead of closing the list
+bool GenericItemChooser::keyPressed (const KeyPress& key, Component *)
+{
+    if (key.getModifiers().isAltDown() && key.isKeyCode(KeyPress::upKey)) {
+        if (currentIndex >= 0) {
+            returnKeyPressed(currentIndex);
+        }
+        return true;
+    }
+
+    return false;
 }
 
 void GenericItemChooser::setCurrentRow(int index)
