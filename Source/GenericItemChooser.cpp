@@ -147,8 +147,8 @@ void GenericItemChooser::grabListKeyboardFocus()
     focusRowForAccessibility(currentIndex);
 }
 
-// ListBox only posts rowSelectionChanged on the list itself, which leaves a
-// screen reader with nothing to read. Move accessibility focus onto the row.
+// The popup's initial selection is set with setSelectedRows, which does not go
+// through selectRowInternal, so ListBox does not focus the row for us here.
 void GenericItemChooser::focusRowForAccessibility(int row)
 {
     if (row < 0)
@@ -261,8 +261,9 @@ void GenericItemChooser::listBoxItemClicked (int rowNumber, const MouseEvent& e)
 
 void GenericItemChooser::selectedRowsChanged(int lastRowSelected)
 {
+    // ListBox moves accessibility focus onto the row itself when the selection
+    // changes, so there is nothing to announce here
     currentIndex = lastRowSelected;
-    focusRowForAccessibility(lastRowSelected);
 }
 
 void GenericItemChooser::deleteKeyPressed (int)
