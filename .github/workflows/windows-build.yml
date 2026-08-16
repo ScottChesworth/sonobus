@@ -5,7 +5,10 @@ name: Windows build
 on:
   push:
     branches: [local-dev, accessibility-improvements, menubar-accessibility]
+    # documentation changes cannot break a build, and a build is not quick
+    paths-ignore: ['**.md', '**.txt', 'doc/**']
   pull_request:
+    paths-ignore: ['**.md', '**.txt', 'doc/**']
   workflow_dispatch:
 
 jobs:
