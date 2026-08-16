@@ -22,8 +22,11 @@ jobs:
         shell: bash
         run: cp -r deps/asiosdk ../asiosdk
 
+      # No -G: name a Visual Studio version and the build breaks whenever the
+      # runner image moves on, as it did from 2022. CMake picks the newest one
+      # installed, which is what we want here.
       - name: Configure
-        run: cmake -G "Visual Studio 17 2022" -A x64 -B build
+        run: cmake -A x64 -B build
 
       - name: Build
         run: cmake --build build --config Release -j 4
