@@ -224,6 +224,21 @@ void Label::showEditor()
     {
         editor.reset (createEditorComponent());
         editor->setSize (10, 10);
+
+        // Without a name of its own a screen reader has nothing to announce for
+        // the editor and works its way up the tree instead, ending up at the
+        // window. A slider's value box is the common case: the label carries no
+        // title, but the slider it belongs to does.
+        {
+            auto editorTitle = getTitle();
+
+            if (editorTitle.isEmpty())
+                if (auto* parent = getParentComponent())
+                    editorTitle = parent->getTitle();
+
+            editor->setTitle (editorTitle);
+        }
+
         addAndMakeVisible (editor.get());
         editor->setText (getText(), false);
         editor->setKeyboardType (keyboardType);

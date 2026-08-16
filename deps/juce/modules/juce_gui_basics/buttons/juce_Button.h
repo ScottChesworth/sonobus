@@ -537,6 +537,9 @@ private:
     ButtonState updateState (bool isOver, bool isDown);
     bool isShortcutPressed() const;
     void turnOffOtherButtonsInGroup (NotificationType click, NotificationType state);
+    Array<Button*> getButtonsInRadioGroup() const;
+    bool moveRadioGroupSelection (int delta);
+    void updateRadioGroupFocusability();
 
     void flashButtonState();
     void sendClickMessage (const ModifierKeys&);

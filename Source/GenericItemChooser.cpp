@@ -31,10 +31,12 @@ CallOutBox& GenericItemChooser::launchPopupChooser(const Array<GenericItemChoose
     }
     
     
+    auto * chooserPtr = chooser.get();
+
     CallOutBox & box = CallOutBox::launchAsynchronously (std::move(chooser), targetBounds, targetComponent, false);
     box.setDismissalMouseClicksAreAlwaysConsumed(true);
     // box.setArrowSize(0);
-    box.grabKeyboardFocus();
+    chooserPtr->grabListKeyboardFocus();
 
     return box;
 }
@@ -54,10 +56,12 @@ CallOutBox& GenericItemChooser::launchPopupChooser(const Array<GenericItemChoose
         chooser->setMaxHeight(maxheight);
     }
 
+    auto * chooserPtr = chooser.get();
+
     CallOutBox & box = CallOutBox::launchAsynchronously (std::move(chooser), targetBounds, targetComponent);
     box.setDismissalMouseClicksAreAlwaysConsumed(true);
     // box.setArrowSize(0);
-    box.grabKeyboardFocus();
+    chooserPtr->grabListKeyboardFocus();
 
     return box;
 }
@@ -102,7 +106,8 @@ GenericItemChooser::GenericItemChooser(const Array<GenericItemChooserItem> & ite
     table.setRowClickedOnMouseDown(false);
     table.setMultipleSelectionEnabled (false);
     table.setRowHeight(rowHeight);
-   
+    table.addKeyListener(this);
+
     int newh = (rowHeight) * numRows + 4;
     setSize(getAutoWidth(), newh);
 
@@ -110,6 +115,21 @@ GenericItemChooser::GenericItemChooser(const Array<GenericItemChooserItem> & ite
 
 GenericItemChooser::~GenericItemChooser()
 {
+    table.removeKeyListener(this);
+}
+
+// ListBox::keyPressed ignores modifiers, so alt-up would otherwise just move
+// the selection up instead of closing the list
+bool GenericItemChooser::keyPressed (const KeyPress& key, Component *)
+{
+    if (key.getModifiers().isAltDown() && key.isKeyCode(KeyPress::upKey)) {
+        if (currentIndex >= 0) {
+            returnKeyPressed(currentIndex);
+        }
+        return true;
+    }
+
+    return false;
 }
 
 void GenericItemChooser::setCurrentRow(int index)
@@ -119,6 +139,31 @@ void GenericItemChooser::setCurrentRow(int index)
     selrows.addRange(Range<int>(index,index+1));
     table.setSelectedRows(selrows);
     table.updateContent();
+}
+
+void GenericItemChooser::grabListKeyboardFocus()
+{
+    table.grabKeyboardFocus();
+    focusRowForAccessibility(currentIndex);
+}
+
+// The popup's initial selection is set with setSelectedRows, which does not go
+// through selectRowInternal, so ListBox does not focus the row for us here.
+void GenericItemChooser::focusRowForAccessibility(int row)
+{
+    if (row < 0)
+        return;
+
+    if (auto * viewed = table.getViewport()->getViewedComponent()) {
+        for (auto * child : viewed->getChildren()) {
+            if (table.getRowNumberOfComponent(child) == row) {
+                if (auto * handler = child->getAccessibilityHandler()) {
+                    handler->grabFocus();
+                }
+                return;
+            }
+        }
+    }
 }
 
 
@@ -216,8 +261,9 @@ void GenericItemChooser::listBoxItemClicked (int rowNumber, const MouseEvent& e)
 
 void GenericItemChooser::selectedRowsChanged(int lastRowSelected)
 {
-    // notify listeners
-    DBG("Selected rows changed");
+    // ListBox moves accessibility focus onto the row itself when the selection
+    // changes, so there is nothing to announce here
+    currentIndex = lastRowSelected;
 }
 
 void GenericItemChooser::deleteKeyPressed (int)

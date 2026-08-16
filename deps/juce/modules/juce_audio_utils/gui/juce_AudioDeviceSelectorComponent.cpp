@@ -98,6 +98,7 @@ public:
         updateDevices();
         setModel (this);
         setOutlineThickness (1);
+        setSpaceKeyActivatesRow (true);
     }
 
     void updateDevices()
@@ -110,16 +111,18 @@ public:
         return items.size();
     }
 
+    String getRowStateText (int row)
+    {
+        return deviceManager.isMidiInputDeviceEnabled (items[row].identifier) ? TRANS("checked")
+                                                                             : TRANS("unchecked");
+    }
+
     String getNameForRow (int row) override
     {
-        if (isPositiveAndBelow (row, items.size())) {
-            auto item = items[row];
-            bool enabled = deviceManager.isMidiInputDeviceEnabled (item.identifier);
-            if (enabled)
-                return item.name + "," + TRANS("selected");
-            else
-                return item.name;
-        }
+        // always state it, so that the list reads as multi-select
+        if (isPositiveAndBelow (row, items.size()))
+            return items[row].name + " " + getRowStateText (row);
+
         return ListBoxModel::getNameForRow(row);
     }
 
@@ -198,6 +201,10 @@ private:
         {
             auto identifier = items[row].identifier;
             deviceManager.setMidiInputDeviceEnabled (identifier, ! deviceManager.isMidiInputDeviceEnabled (identifier));
+
+            // as above: the row name changed, but that alone is not announced
+            AccessibilityHandler::postAnnouncement (getRowStateText (row),
+                                                    AccessibilityHandler::AnnouncementPriority::high);
         }
     }
 
@@ -711,6 +718,8 @@ private:
             if (outputDeviceDropDown == nullptr)
             {
                 outputDeviceDropDown = std::make_unique<ComboBox>();
+                outputDeviceDropDown->setTitle (type.hasSeparateInputsAndOutputs() ? TRANS ("Output")
+                                                                                   : TRANS ("Device"));
                 outputDeviceDropDown->onChange = [this] { updateConfig (true, false, false, false); };
 
                 addAndMakeVisible (outputDeviceDropDown.get());
@@ -740,6 +749,7 @@ private:
             if (inputDeviceDropDown == nullptr)
             {
                 inputDeviceDropDown = std::make_unique<ComboBox>();
+                inputDeviceDropDown->setTitle (TRANS ("Input"));
                 inputDeviceDropDown->onChange = [this] { updateConfig (false, true, false, false); };
                 addAndMakeVisible (inputDeviceDropDown.get());
 
@@ -761,6 +771,7 @@ private:
         if (sampleRateDropDown == nullptr)
         {
             sampleRateDropDown = std::make_unique<ComboBox>();
+            sampleRateDropDown->setTitle (TRANS ("Sample rate"));
             addAndMakeVisible (sampleRateDropDown.get());
 
             sampleRateLabel = std::make_unique<Label> (String{}, TRANS ("Sample rate:"));
@@ -791,6 +802,7 @@ private:
         if (bufferSizeDropDown == nullptr)
         {
             bufferSizeDropDown = std::make_unique<ComboBox>();
+            bufferSizeDropDown->setTitle (TRANS ("Audio Buffer Size"));
             addAndMakeVisible (bufferSizeDropDown.get());
 
             bufferSizeLabel = std::make_unique<Label> (String{}, TRANS ("Audio Buffer Size:"));
@@ -833,6 +845,7 @@ public:
             refresh();
             setModel (this);
             setOutlineThickness (1);
+            setSpaceKeyActivatesRow (true);
         }
 
         void refresh()
@@ -873,32 +886,41 @@ public:
             return items.size();
         }
 
+        bool isRowEnabled (int row)
+        {
+            auto config = setup.manager->getAudioDeviceSetup();
+
+            if (setup.useStereoPairs)
+            {
+                if (type == audioInputType)
+                    return config.inputChannels[row * 2] || config.inputChannels[row * 2 + 1];
+
+                if (type == audioOutputType)
+                    return config.outputChannels[row * 2] || config.outputChannels[row * 2 + 1];
+            }
+            else
+            {
+                if (type == audioInputType)
+                    return config.inputChannels[row];
+
+                if (type == audioOutputType)
+                    return config.outputChannels[row];
+            }
+
+            return false;
+        }
+
+        String getRowStateText (int row)
+        {
+            return isRowEnabled (row) ? TRANS("checked") : TRANS("unchecked");
+        }
+
         String getNameForRow (int row) override
         {
-            if (isPositiveAndBelow (row, items.size())) {
-                bool enabled = false;
-                auto config = setup.manager->getAudioDeviceSetup();
+            // always state it, so that the list reads as multi-select
+            if (isPositiveAndBelow (row, items.size()))
+                return items[row] + " " + getRowStateText (row);
 
-                if (setup.useStereoPairs)
-                {
-                    if (type == audioInputType)
-                        enabled = config.inputChannels[row * 2] || config.inputChannels[row * 2 + 1];
-                    else if (type == audioOutputType)
-                        enabled = config.outputChannels[row * 2] || config.outputChannels[row * 2 + 1];
-                }
-                else
-                {
-                    if (type == audioInputType)
-                        enabled = config.inputChannels[row];
-                    else if (type == audioOutputType)
-                        enabled = config.outputChannels[row];
-                }
-
-                if (enabled)
-                    return items[row] + ", " + TRANS("selected") ;
-                else
-                    return items[row];
-            }
             return ListBoxModel::getNameForRow(row);
         }
 
@@ -1045,7 +1067,18 @@ public:
                 }
 
                 setup.manager->setAudioDeviceSetup (config, true);
+
+                announceRowState (row);
             }
+        }
+
+        // A row carries its on/off state in its name, but renaming a row that
+        // already holds focus is not announced, so say the new state outright.
+        // Just the state: the row itself was read on arriving there.
+        void announceRowState (int row)
+        {
+            AccessibilityHandler::postAnnouncement (getRowStateText (row),
+                                                    AccessibilityHandler::AnnouncementPriority::high);
         }
 
         static void flipBit (BigInteger& chans, int index, int minNumber, int maxNumber)
@@ -1113,6 +1146,7 @@ AudioDeviceSelectorComponent::AudioDeviceSelectorComponent (AudioDeviceManager& 
     if (types.size() > 1)
     {
         deviceTypeDropDown = std::make_unique<ComboBox>();
+        deviceTypeDropDown->setTitle (TRANS ("Audio device type"));
 
         for (int i = 0; i < types.size(); ++i)
             deviceTypeDropDown->addItem (types.getUnchecked (i)->getTypeName(), i + 1);
@@ -1153,6 +1187,7 @@ AudioDeviceSelectorComponent::AudioDeviceSelectorComponent (AudioDeviceManager& 
     if (showMidiOutputSelector)
     {
         midiOutputSelector = std::make_unique<ComboBox>();
+        midiOutputSelector->setTitle (TRANS ("MIDI Output"));
         addAndMakeVisible (midiOutputSelector.get());
         midiOutputSelector->onChange = [this] { updateMidiOutput(); };
 

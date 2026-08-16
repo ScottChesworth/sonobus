@@ -587,6 +587,11 @@ public:
 
             if (valueBox->isEditable() != shouldBeEditable) // (to avoid changing the single/double click flags unless we need to)
                 valueBox->setEditable (shouldBeEditable);
+
+            // setEditable makes the box keyboard focusable. Keep it out of the
+            // tab order: the slider carries the value, and return opens the box
+            // for typing.
+            valueBox->setWantsKeyboardFocus (false);
         }
     }
 
@@ -1033,6 +1038,37 @@ public:
         if (key.getModifiers().isAnyModifierKeyDown())
             return false;
 
+        // Return opens the value box for typing. The box itself is not in the
+        // tab order: its editor only exists while editing, so a screen reader
+        // meets a brand new element every time and announces the window before
+        // it. Reached this way, that happens only when you choose to edit.
+        if (key.isKeyCode (KeyPress::returnKey) && editableText && valueBox != nullptr)
+        {
+            Component::SafePointer<Slider> safeOwner (&owner);
+
+            valueBox->onEditorHide = [safeOwner]
+            {
+                // fires before the editor is torn down, so take focus back
+                // afterwards: landing on the slider is what reports the value
+                // that was just entered
+                MessageManager::callAsync ([safeOwner]
+                {
+                    if (safeOwner == nullptr)
+                        return;
+
+                    safeOwner->grabKeyboardFocus();
+
+                    // returning focus to the slider does not reliably get the
+                    // new value read out, so say it
+                    AccessibilityHandler::postAnnouncement (safeOwner->getTextFromValue (safeOwner->getValue()),
+                                                            AccessibilityHandler::AnnouncementPriority::high);
+                });
+            };
+
+            showTextBox();
+            return true;
+        }
+
         const auto getInterval = [this]
         {
             if (auto* accessibility = owner.getAccessibilityHandler())
@@ -1042,6 +1078,26 @@ public:
             return getStepSize (owner);
         };
 
+        // as for a native slider: home goes to the top of the range, end to the
+        // bottom, and the page keys move in coarser steps than the arrows
+        if (key.isKeyCode (KeyPress::homeKey))
+        {
+            setValue (owner.getMaximum(), sendNotificationSync);
+            return true;
+        }
+
+        if (key.isKeyCode (KeyPress::endKey))
+        {
+            setValue (owner.getMinimum(), sendNotificationSync);
+            return true;
+        }
+
+        const auto pageStep = [&]
+        {
+            // a tenth of the range, but never smaller than a single step
+            return jmax (getInterval(), (owner.getMaximum() - owner.getMinimum()) / 10.0);
+        };
+
         const auto valueChange = [&]
         {
             if (key == KeyPress::rightKey || key == KeyPress::upKey)
@@ -1049,6 +1105,12 @@ public:
 
             if (key == KeyPress::leftKey || key == KeyPress::downKey)
                 return -getInterval();
+
+            if (key == KeyPress::pageUpKey)
+                return pageStep();
+
+            if (key == KeyPress::pageDownKey)
+                return -pageStep();
 
             return 0.0;
         }();
@@ -1817,7 +1879,20 @@ public:
     {
     }
 
-    String getHelp() const override   { return slider.getTooltip(); }
+    String getHelp() const override
+    {
+        auto help = slider.getTooltip();
+
+        // return is the only way into the value box now that it is out of the
+        // tab order, so say so rather than leave it to be discovered
+        if (slider.isTextBoxEditable())
+        {
+            auto hint = TRANS ("Press return to type a value");
+            return help.isEmpty() ? hint : help + ". " + hint;
+        }
+
+        return help;
+    }
 
 private:
     class ValueInterface final : public AccessibilityValueInterface

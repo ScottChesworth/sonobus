@@ -251,6 +251,14 @@ public:
         the ctrl/shift keys are held down.
     */
     void setMultipleSelectionEnabled (bool shouldBeEnabled) noexcept;
+
+    /** Lets the space bar activate a row, as the return key does.
+
+        By default this is disabled, because activating a row often does
+        something consequential and space is easily hit by accident. Enable it
+        for lists whose rows carry an on/off state that space should flip.
+    */
+    void setSpaceKeyActivatesRow (bool shouldBeEnabled) noexcept;
     bool getMultipleSelectionEnabled () const noexcept { return multipleSelection; }
 
     /** If enabled, this makes the listbox flip the selection status of
@@ -638,6 +646,7 @@ private:
     int outlineThickness = 0;
     int lastRowSelected = -1;
     bool multipleSelection = false, alwaysFlipSelection = false, hasDoneInitialUpdate = false, selectOnMouseDown = true, clickOnMouseDown = true;
+    bool spaceKeyActivatesRow = false;
 
    #if ! JUCE_DISABLE_ASSERTIONS
     std::weak_ptr<ListBoxModel::Empty> weakModelPtr;
@@ -648,6 +657,7 @@ private:
     bool hasAccessibleHeaderComponent() const;
     void selectRowInternal (int rowNumber, bool dontScrollToShowThisRow,
                             bool deselectOthersFirst, bool isMouseClick);
+    void grabAccessibilityFocusForRow (int rowNumber);
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ListBox)
 };

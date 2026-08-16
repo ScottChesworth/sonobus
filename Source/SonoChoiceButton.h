@@ -66,6 +66,11 @@ public:
     void showPopup();
     bool isPopupActive() const;
 
+    bool keyPressed (const KeyPress& key) override;
+
+    // move the selection by delta, skipping separators and disabled items
+    bool nudgeSelectedItem(int delta);
+
     std::unique_ptr<AccessibilityHandler> createAccessibilityHandler() override;
 
 protected:

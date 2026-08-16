@@ -13,6 +13,8 @@ SuggestNewGroupView::SuggestNewGroupView(SonobusAudioProcessor& proc) :  smallLN
     mRowsContainer = std::make_unique<Component>();
 
     mViewport = std::make_unique<Viewport>();
+    // a Viewport makes itself focusable, which is an unnamed tab stop
+    mViewport->setWantsKeyboardFocus(false);
     mViewport->setViewedComponent(mRowsContainer.get(), false);
 
 

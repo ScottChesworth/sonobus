@@ -4121,6 +4121,8 @@ void ChannelGroupsView::showEffects(int index, bool flag, Component * fromView)
     if (flag && effectsCalloutBox == nullptr) {
         
         auto wrap = std::make_unique<Viewport>();
+        // a Viewport makes itself focusable, which is an unnamed tab stop
+        wrap->setWantsKeyboardFocus(false);
 
         Component* dw = nullptr; // this->findParentComponentOfClass<DocumentWindow>();
         
@@ -4192,6 +4194,8 @@ void ChannelGroupsView::showMonitorEffects(int index, bool flag, Component * fro
     if (flag && monEffectsCalloutBox == nullptr) {
 
         auto wrap = std::make_unique<Viewport>();
+        // a Viewport makes itself focusable, which is an unnamed tab stop
+        wrap->setWantsKeyboardFocus(false);
 
         Component* dw = nullptr; // this->findParentComponentOfClass<DocumentWindow>();
 
@@ -4273,6 +4277,8 @@ void ChannelGroupsView::showInputReverbView(bool flag, Component * fromView)
         }
 
         auto wrap = std::make_unique<Viewport>();
+        // a Viewport makes itself focusable, which is an unnamed tab stop
+        wrap->setWantsKeyboardFocus(false);
 
         Component* dw = nullptr; // this->findParentComponentOfClass<DocumentWindow>();
 

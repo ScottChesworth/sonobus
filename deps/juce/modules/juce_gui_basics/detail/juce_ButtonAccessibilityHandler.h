@@ -72,25 +72,6 @@ public:
 
 
 private:
-    class ButtonValueInterface  : public AccessibilityTextValueInterface
-    {
-    public:
-        explicit ButtonValueInterface (Button& buttonToWrap)
-            : button (buttonToWrap)
-        {
-        }
-
-        bool isReadOnly() const override                 { return true; }
-        String getCurrentValueAsString() const override  { return button.getToggleState() ? "On" : "Off"; }
-        void setValueAsString (const String&) override   {}
-
-    private:
-        Button& button;
-
-        //==============================================================================
-        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ButtonValueInterface)
-    };
-
     static bool isRadioButton (const Button& button) noexcept
     {
         return button.getRadioGroupId() != 0;
@@ -108,11 +89,11 @@ private:
         return actions;
     }
 
-    static Interfaces getAccessibilityInterfaces (Button& button)
+    static Interfaces getAccessibilityInterfaces (Button&)
     {
-        if (button.isToggleable())
-            return { std::make_unique<ButtonValueInterface> (button) };
-
+        // A toggleable button has no value to read beyond its checked state,
+        // which the toggle pattern already carries. Exposing a read-only value
+        // interface as well only got the button announced as "read only".
         return {};
     }
 

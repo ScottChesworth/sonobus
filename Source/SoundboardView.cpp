@@ -50,6 +50,8 @@ void SoundboardView::createBasePanels()
     buttonBox.flexDirection = FlexBox::Direction::column;
 
     buttonViewport.setViewedComponent(&buttonContainer, false);
+    // a Viewport makes itself focusable, which is an unnamed tab stop
+    buttonViewport.setWantsKeyboardFocus(false);
     addAndMakeVisible(buttonViewport);
 
     soundboardContainerBox.items.clear();
@@ -236,6 +238,13 @@ void SoundboardView::createControlPanel()
     controlsBox.items.add(FlexItem(38, 34, *mHotkeyStateButton).withFlex(0));
     controlsBox.items.add(FlexItem(1, 34).withFlex(1).withMaxWidth(6));
     controlsBox.items.add(FlexItem(38, 34, *mNumericHotkeyStateButton).withMargin(1).withFlex(0));
+}
+
+void SoundboardView::grabInitialFocus()
+{
+    if (mBoardSelectComboBox != nullptr && mBoardSelectComboBox->isShowing()) {
+        mBoardSelectComboBox->grabKeyboardFocus();
+    }
 }
 
 void SoundboardView::updateSoundboardSelector()
@@ -851,6 +860,8 @@ void SoundboardView::clickedEditSoundSample(Component& button, SoundSample& samp
 
     
     auto wrap = std::make_unique<Viewport>();
+    // a Viewport makes itself focusable, which is an unnamed tab stop
+    wrap->setWantsKeyboardFocus(false);
     auto content = std::make_unique<SampleEditView>(submitcallback, gaincallback, &sample, mLastSampleBrowseDirectory.get());
 
     content->applyPlaybackOptionsToOthersCallback = applyToOthersCallback;

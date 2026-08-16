@@ -205,6 +205,8 @@ void Button::setToggleState (bool shouldBeOn, NotificationType clickNotification
 
         if (auto* handler = getAccessibilityHandler())
             handler->notifyAccessibilityEvent (AccessibilityEvent::valueChanged);
+
+        updateRadioGroupFocusability();
     }
 }
 
@@ -238,6 +240,7 @@ void Button::setRadioGroupId (int newGroupId, NotificationType notification)
 
         setToggleable (true);
         invalidateAccessibilityHandler();
+        updateRadioGroupFocusability();
     }
 }
 
@@ -267,6 +270,78 @@ void Button::turnOffOtherButtonsInGroup (NotificationType clickNotification, Not
             }
         }
     }
+}
+
+Array<Button*> Button::getButtonsInRadioGroup() const
+{
+    Array<Button*> group;
+
+    if (radioGroupId != 0)
+        if (auto* p = getParentComponent())
+            for (auto* c : p->getChildren())
+                if (auto* b = dynamic_cast<Button*> (c))
+                    if (b->getRadioGroupId() == radioGroupId)
+                        group.add (b);
+
+    return group;
+}
+
+// A radio group should be a single tab stop, so only the selected member is
+// reachable by tab. With nothing selected yet, keep the first one reachable so
+// the group can still be entered.
+void Button::updateRadioGroupFocusability()
+{
+    auto group = getButtonsInRadioGroup();
+
+    if (group.isEmpty())
+        return;
+
+    Button* focusable = group.getFirst();
+
+    for (auto* b : group)
+        if (b->getToggleState())
+            focusable = b;
+
+    for (auto* b : group)
+        b->setWantsKeyboardFocus (b == focusable);
+}
+
+// Arrows move within the group and select as they go, wrapping at the ends.
+bool Button::moveRadioGroupSelection (int delta)
+{
+    Array<Button*> group;
+
+    for (auto* b : getButtonsInRadioGroup())
+        if (b->isEnabled() && b->isShowing())
+            group.add (b);
+
+    const auto index = group.indexOf (const_cast<Button*> (this));
+
+    if (index < 0 || group.size() < 2)
+        return false;
+
+    auto* target = group[(index + delta + group.size()) % group.size()];
+
+    // clicking, not just toggling, because a group member may drive something
+    // beyond its own toggle state, as tab buttons do
+    target->setWantsKeyboardFocus (true);
+    target->triggerClick();
+
+    // triggerClick posts a message rather than acting now, and switching a tab
+    // moves the focus, so take it back once the click has been handled
+    Component::SafePointer<Button> safeTarget (target);
+
+    MessageManager::callAsync ([safeTarget]
+    {
+        if (safeTarget != nullptr)
+        {
+            safeTarget->updateRadioGroupFocusability();
+            safeTarget->setWantsKeyboardFocus (true);
+            safeTarget->grabKeyboardFocus();
+        }
+    });
+
+    return true;
 }
 
 //==============================================================================
@@ -361,6 +436,15 @@ void Button::internalClickCallback (const ModifierKeys& modifiers)
         if (shouldBeOn != getToggleState())
         {
             setToggleState (shouldBeOn, sendNotification);
+
+            // setToggleState raises a toggle state property change, but not
+            // every screen reader acts on one, so say it outright. Only for a
+            // button the user is actually on, so that states updated in code
+            // stay silent.
+            if (hasKeyboardFocus (false))
+                AccessibilityHandler::postAnnouncement (getToggleState() ? TRANS ("checked") : TRANS ("unchecked"),
+                                                        AccessibilityHandler::AnnouncementPriority::high);
+
             return;
         }
     }
@@ -672,10 +756,20 @@ bool Button::keyStateChangedCallback()
 
 bool Button::keyPressed (const KeyPress& key)
 {
-    if (isEnabled() && key.isKeyCode (KeyPress::returnKey))
+    if (isEnabled() && (key.isKeyCode (KeyPress::returnKey)
+                        || key.isKeyCode (KeyPress::spaceKey)))
     {
         triggerClick();
         return true;
+    }
+
+    if (isEnabled() && radioGroupId != 0)
+    {
+        if (key.isKeyCode (KeyPress::upKey) || key.isKeyCode (KeyPress::leftKey))
+            return moveRadioGroupSelection (-1);
+
+        if (key.isKeyCode (KeyPress::downKey) || key.isKeyCode (KeyPress::rightKey))
+            return moveRadioGroupSelection (1);
     }
 
     return false;

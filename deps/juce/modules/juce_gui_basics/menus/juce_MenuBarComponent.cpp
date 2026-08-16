@@ -180,7 +180,7 @@ void MenuBarComponent::repaintMenuItem (int index)
     }
 }
 
-void MenuBarComponent::setItemUnderMouse (int index)
+void MenuBarComponent::setItemUnderMouse (int index, bool moveAccessibilityFocus)
 {
     if (itemUnderMouse == index)
         return;
@@ -189,9 +189,10 @@ void MenuBarComponent::setItemUnderMouse (int index)
     itemUnderMouse = index;
     repaintMenuItem (itemUnderMouse);
 
-    if (isPositiveAndBelow (itemUnderMouse, (int) itemComponents.size()))
-        if (auto* handler = itemComponents[(size_t) itemUnderMouse]->getAccessibilityHandler())
-            handler->grabFocus();
+    if (moveAccessibilityFocus)
+        if (isPositiveAndBelow (itemUnderMouse, (int) itemComponents.size()))
+            if (auto* handler = itemComponents[(size_t) itemUnderMouse]->getAccessibilityHandler())
+                handler->grabFocus();
 }
 
 void MenuBarComponent::setOpenItem (int index)
@@ -431,7 +432,10 @@ void MenuBarComponent::menuCommandInvoked (MenuBarModel*, const ApplicationComma
 
         if (menu.containsCommandItem (info.commandID))
         {
-            setItemUnderMouse ((int) i);
+            // highlighting the menu a command came from is visual feedback, so
+            // do not move accessibility focus onto it: pressing a shortcut
+            // otherwise announces the name of the menu it happens to live in
+            setItemUnderMouse ((int) i, false);
             startTimer (200);
             break;
         }

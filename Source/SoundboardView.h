@@ -23,6 +23,9 @@ class SoundboardView : public Component,
     public FileDragAndDropTarget
 {
 public:
+    // puts focus on the first control, for when the panel is opened
+    void grabInitialFocus();
+
     explicit SoundboardView(SonobusAudioProcessor& audioproc, SoundboardChannelProcessor* channelProcessor, File supportDir);
 
     void paint(Graphics&) override;
