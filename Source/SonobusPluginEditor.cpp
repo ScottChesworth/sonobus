@@ -884,7 +884,9 @@ SonobusAudioProcessorEditor::SonobusAudioProcessorEditor (SonobusAudioProcessor&
 
 
     mConnectView = std::make_unique<ConnectView>(processor, currConnectionInfo);
-    mConnectView->setWantsKeyboardFocus(true);
+    // it is a focus container, which scopes tab within it; being focusable
+    // itself only adds an unnamed stop that tab escapes the dialog through
+    mConnectView->setWantsKeyboardFocus(false);
     mConnectView->updateServerFieldsFromConnectionInfo();
     mConnectView->addComponentListener(this);
 

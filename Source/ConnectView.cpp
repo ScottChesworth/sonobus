@@ -1173,6 +1173,8 @@ void ConnectView::showAdvancedMenu()
     auto callback = [safeThis,dw,bounds](GenericItemChooser* chooser,int index) mutable {
         if (!safeThis) return;
         auto wrap = std::make_unique<Viewport>();
+        // a Viewport makes itself focusable, which is an unnamed tab stop
+        wrap->setWantsKeyboardFocus(false);
 
         int defWidth = 320;
 #if JUCE_IOS || JUCE_ANDROID
@@ -1199,8 +1201,24 @@ void ConnectView::showAdvancedMenu()
         safeThis->directConnectCalloutBox = & CallOutBox::launchAsynchronously (std::move(wrap), bounds , dw, false);
         if (CallOutBox * box = dynamic_cast<CallOutBox*>(safeThis->directConnectCalloutBox.get())) {
             box->setDismissalMouseClicksAreAlwaysConsumed(true);
+            // otherwise it is an unnamed dialog, announced as unknown
+            box->setTitle(TRANS("Connect to Raw Address"));
+            // keep tab inside it rather than escaping back to the main window
+            box->setFocusContainerType(Component::FocusContainerType::keyboardFocusContainer);
+
+            // dismissing it destroys whatever had focus, leaving focus nowhere,
+            // so hand it back to the button that opened it
+            ModalComponentManager::getInstance()->attachCallback (box,
+                ModalCallbackFunction::create ([safeThis] (int)
+                {
+                    if (safeThis != nullptr && safeThis->mConnectMenuButton != nullptr) {
+                        safeThis->mConnectMenuButton->grabKeyboardFocus();
+                    }
+                }));
         }
 
+        // nothing takes focus otherwise, leaving the panel unreachable
+        safeThis->mAddRemoteHostEditor->grabKeyboardFocus();
     };
 
     GenericItemChooser::launchPopupChooser(items, bounds, dw, callback, -1, dw ? dw->getHeight()-30 : 0);
