@@ -2898,6 +2898,8 @@ void SonobusAudioProcessorEditor::showMetConfig(bool flag)
     if (flag && metCalloutBox == nullptr) {
         
         auto wrap = std::make_unique<Viewport>();
+        // a Viewport makes itself focusable, which is an unnamed tab stop
+        wrap->setWantsKeyboardFocus(false);
 
         Component* dw = this; 
         
@@ -2946,6 +2948,8 @@ void SonobusAudioProcessorEditor::showEffectsConfig(bool flag)
     if (flag && effectsCalloutBox == nullptr) {
         
         auto wrap = std::make_unique<Viewport>();
+        // a Viewport makes itself focusable, which is an unnamed tab stop
+        wrap->setWantsKeyboardFocus(false);
 
         
         Component* dw = this; 
@@ -3001,6 +3005,8 @@ void SonobusAudioProcessorEditor::showPatchbay(bool flag)
     if (flag && patchbayCalloutBox == nullptr) {
         
         auto wrap = std::make_unique<Viewport>();
+        // a Viewport makes itself focusable, which is an unnamed tab stop
+        wrap->setWantsKeyboardFocus(false);
 
         Component* dw = this;
         
@@ -3039,6 +3045,8 @@ void SonobusAudioProcessorEditor::showLatencyMatchView(bool show)
     if (show && latmatchCalloutBox == nullptr) {
 
         auto wrap = std::make_unique<Viewport>();
+        // a Viewport makes itself focusable, which is an unnamed tab stop
+        wrap->setWantsKeyboardFocus(false);
 
         Component* dw = this;
 
@@ -3090,6 +3098,8 @@ void SonobusAudioProcessorEditor::showVDONinjaView(bool show, bool fromVideoButt
     if (show && vdoninjaViewCalloutBox == nullptr) {
 
         auto wrap = std::make_unique<Viewport>();
+        // a Viewport makes itself focusable, which is an unnamed tab stop
+        wrap->setWantsKeyboardFocus(false);
 
         Component* dw = this;
 
@@ -3143,6 +3153,8 @@ void SonobusAudioProcessorEditor::showSuggestGroupView(bool show)
     if (show && suggestNewGroupViewCalloutBox == nullptr) {
 
         auto wrap = std::make_unique<Viewport>();
+        // a Viewport makes itself focusable, which is an unnamed tab stop
+        wrap->setWantsKeyboardFocus(false);
 
         Component* dw = this;
 
@@ -3528,6 +3540,8 @@ void SonobusAudioProcessorEditor::showMonitorDelayView(bool flag)
     if (flag && monDelayCalloutBox == nullptr) {
 
         auto wrap = std::make_unique<Viewport>();
+        // a Viewport makes itself focusable, which is an unnamed tab stop
+        wrap->setWantsKeyboardFocus(false);
 
         Component* dw = this;
 
@@ -4224,6 +4238,8 @@ void SonobusAudioProcessorEditor::showLatencyMatchPrompt(const String & name, fl
     // jlcc
     if (latmatchCalloutBox == nullptr) {
         auto wrap = std::make_unique<Viewport>();
+        // a Viewport makes itself focusable, which is an unnamed tab stop
+        wrap->setWantsKeyboardFocus(false);
 
         Component* dw = this;
 
@@ -4280,6 +4296,8 @@ void SonobusAudioProcessorEditor::showSuggestedGroupPrompt(const String &name, c
 
     if (suggestedGroupCalloutBox == nullptr) {
         auto wrap = std::make_unique<Viewport>();
+        // a Viewport makes itself focusable, which is an unnamed tab stop
+        wrap->setWantsKeyboardFocus(false);
 
         Component* dw = this;
 

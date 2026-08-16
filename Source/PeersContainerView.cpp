@@ -2193,6 +2193,8 @@ void PeersContainerView::showRecvOptions(int dindex, bool flag, Component * from
     if (flag && recvOptionsCalloutBox == nullptr) {
         
         auto wrap = std::make_unique<Viewport>();
+        // a Viewport makes itself focusable, which is an unnamed tab stop
+        wrap->setWantsKeyboardFocus(false);
 
         Component* dw = nullptr; // this->findParentComponentOfClass<DocumentWindow>();
         
@@ -2253,6 +2255,8 @@ void PeersContainerView::showSendOptions(int dindex, bool flag, Component * from
     if (flag && sendOptionsCalloutBox == nullptr) {
         
         auto wrap = std::make_unique<Viewport>();
+        // a Viewport makes itself focusable, which is an unnamed tab stop
+        wrap->setWantsKeyboardFocus(false);
 
         
         Component* dw = nullptr; // this->findParentComponentOfClass<DocumentWindow>();
