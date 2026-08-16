@@ -1,0 +1,51 @@
+name: macOS build
+
+# Builds the standalone app and the VST3, and keeps them as artifacts so that a
+# test build can be handed to someone without them having to build it.
+on:
+  push:
+    branches: [local-dev, accessibility-improvements, menubar-accessibility]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -DCMAKE_BUILD_TYPE=Release -B build
+
+      - name: Build
+        run: cmake --build build --config Release -j $(sysctl -n hw.logicalcpu)
+
+      - name: Collect what was built
+        run: |
+          mkdir -p artifacts
+          cp -R build/SonoBus_artefacts/Release/Standalone/SonoBus.app artifacts/ 2>/dev/null || true
+          cp -R build/SonoBus_artefacts/Release/VST3/SonoBus.vst3 artifacts/ 2>/dev/null || true
+          cp -R build/SonoBusInst_artefacts/Release/VST3/SonoBusInstrument.vst3 artifacts/ 2>/dev/null || true
+          ls -la artifacts
+
+      # The app is unsigned, so macOS will refuse to open it until it is allowed
+      # through in Privacy & Security. Worth saying so to whoever tests it.
+      - name: Note for testers
+        run: |
+          cat > artifacts/READ_ME_FIRST.txt <<'EOF'
+          This is an unsigned test build of SonoBus.
+
+          macOS will refuse to open it the first time. To allow it:
+            open System Settings, go to Privacy & Security, scroll to Security,
+            and choose Open Anyway next to the message about SonoBus.
+
+          It was built from a branch with accessibility changes and has not been
+          tested with VoiceOver. Please report what you find.
+          EOF
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sonobus-macos-${{ github.sha }}
+          path: artifacts
+          retention-days: 30
