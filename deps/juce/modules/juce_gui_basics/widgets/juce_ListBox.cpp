@@ -590,6 +590,7 @@ void ListBox::setModel (ListBoxModel* const newModel)
 }
 
 void ListBox::setMultipleSelectionEnabled (bool b) noexcept         { multipleSelection = b; }
+void ListBox::setSpaceKeyActivatesRow (bool b) noexcept             { spaceKeyActivatesRow = b; }
 void ListBox::setClickingTogglesRowSelection (bool b) noexcept      { alwaysFlipSelection = b; }
 void ListBox::setRowSelectedOnMouseDown (bool b) noexcept           { selectOnMouseDown = b; }
 void ListBox::setRowClickedOnMouseDown (bool b) noexcept           { clickOnMouseDown = b; }
@@ -711,6 +712,8 @@ void ListBox::selectRowInternal (const int row,
 
             if (auto* handler = getAccessibilityHandler())
                 handler->notifyAccessibilityEvent (AccessibilityEvent::rowSelectionChanged);
+
+            grabAccessibilityFocusForRow (row);
         }
         else
         {
@@ -718,6 +721,20 @@ void ListBox::selectRowInternal (const int row,
                 deselectAllRows();
         }
     }
+}
+
+// rowSelectionChanged is posted on the list rather than on the row, which
+// leaves a screen reader with no item to read, and nothing otherwise moves
+// accessibility focus onto a row. Only do so while the list holds keyboard
+// focus, so that selections made in code do not pull the reader around.
+void ListBox::grabAccessibilityFocusForRow (int row)
+{
+    if (! hasKeyboardFocus (true))
+        return;
+
+    if (auto* rowComp = viewport->getComponentForRowIfOnscreen (row))
+        if (auto* handler = rowComp->getAccessibilityHandler())
+            handler->grabFocus();
 }
 
 void ListBox::deselectRow (const int row)
@@ -972,7 +989,9 @@ bool ListBox::keyPressed (const KeyPress& key)
         else
             selectRow (totalItems - 1);
     }
-    else if (key.isKeyCode (KeyPress::returnKey) && isRowSelected (lastRowSelected))
+    else if ((key.isKeyCode (KeyPress::returnKey)
+               || (spaceKeyActivatesRow && key.isKeyCode (KeyPress::spaceKey)))
+               && isRowSelected (lastRowSelected))
     {
         if (model != nullptr)
             model->returnKeyPressed (lastRowSelected);
