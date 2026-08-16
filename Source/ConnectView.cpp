@@ -54,6 +54,9 @@ publicGroupsListModel(this)
     mPublicServerConnectContainer = std::make_unique<Component>();
     mServerConnectViewport = std::make_unique<Viewport>();
     mPublicServerConnectViewport = std::make_unique<Viewport>();
+    // a Viewport makes itself focusable, which is an unnamed tab stop
+    mServerConnectViewport->setWantsKeyboardFocus(false);
+    mPublicServerConnectViewport->setWantsKeyboardFocus(false);
     mRecentsContainer = std::make_unique<Component>();
 
     mServerConnectViewport->setViewedComponent(mServerConnectContainer.get());
@@ -388,8 +391,10 @@ publicGroupsListModel(this)
     setFocusContainerType(FocusContainerType::keyboardFocusContainer);
     mConnectTab->setFocusContainerType(FocusContainerType::none);
     mConnectTab->getTabbedButtonBar().setFocusContainerType(FocusContainerType::none);
-    mConnectTab->getTabbedButtonBar().setWantsKeyboardFocus(true);
-    mConnectTab->setWantsKeyboardFocus(true);
+    // the tab buttons take focus themselves, so neither container needs to be
+    // a tab stop of its own: unnamed, they only announce as "grouping"
+    mConnectTab->getTabbedButtonBar().setWantsKeyboardFocus(false);
+    mConnectTab->setWantsKeyboardFocus(false);
     for (int i=0; i < mConnectTab->getTabbedButtonBar().getNumTabs(); ++i) {
         if (auto tabbut = mConnectTab->getTabbedButtonBar().getTabButton(i)) {
             tabbut->setWantsKeyboardFocus(true);

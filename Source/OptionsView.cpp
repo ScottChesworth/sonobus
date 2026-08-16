@@ -115,6 +115,7 @@ OptionsView::OptionsView(SonobusAudioProcessor& proc, std::function<AudioDeviceM
     mBufferTimeAttachment     = std::make_unique<AudioProcessorValueTreeState::SliderAttachment> (processor.getValueTreeState(), SonobusAudioProcessor::paramDefaultNetbufMs, *mBufferTimeSlider);
 
     mOptionsAutosizeDefaultChoice = std::make_unique<SonoChoiceButton>();
+    mOptionsAutosizeDefaultChoice->setTitle(TRANS("Default Jitter Buffer Mode"));
     mOptionsAutosizeDefaultChoice->addChoiceListener(this);
     mOptionsAutosizeDefaultChoice->addItem(TRANS("Manual"), SonobusAudioProcessor::AutoNetBufferModeOff);
     mOptionsAutosizeDefaultChoice->addItem(TRANS("Auto Up"), SonobusAudioProcessor::AutoNetBufferModeAutoIncreaseOnly);
@@ -222,12 +223,14 @@ OptionsView::OptionsView(SonobusAudioProcessor& proc, std::function<AudioDeviceM
 
 
     mRecFormatChoice = std::make_unique<SonoChoiceButton>();
+    mRecFormatChoice->setTitle(TRANS("Audio File Format"));
     mRecFormatChoice->addChoiceListener(this);
     mRecFormatChoice->addItem(TRANS("FLAC"), SonobusAudioProcessor::FileFormatFLAC);
     mRecFormatChoice->addItem(TRANS("WAV"), SonobusAudioProcessor::FileFormatWAV);
     mRecFormatChoice->addItem(TRANS("OGG"), SonobusAudioProcessor::FileFormatOGG);
 
     mRecBitsChoice = std::make_unique<SonoChoiceButton>();
+    mRecBitsChoice->setTitle(TRANS("Audio File Bit Depth"));
     mRecBitsChoice->addChoiceListener(this);
     mRecBitsChoice->addItem(TRANS("16 bit"), 16);
     mRecBitsChoice->addItem(TRANS("24 bit"), 24);
@@ -244,6 +247,7 @@ OptionsView::OptionsView(SonobusAudioProcessor& proc, std::function<AudioDeviceM
 
     mRecLocationButton = std::make_unique<TextButton>("fileloc");
     mRecLocationButton->setButtonText("");
+    mRecLocationButton->setTitle(TRANS("Choose record location"));
     mRecLocationButton->setLookAndFeel(&smallLNF);
     mRecLocationButton->addListener(this);
 
@@ -480,6 +484,8 @@ OptionsView::OptionsView(SonobusAudioProcessor& proc, std::function<AudioDeviceM
 
             mAudioOptionsViewport = std::make_unique<Viewport>();
             mAudioOptionsViewport->setViewedComponent(mAudioDeviceSelector.get(), false);
+            // a Viewport makes itself focusable, which is an unnamed tab stop
+            mAudioOptionsViewport->setWantsKeyboardFocus(false);
 
 
         }
@@ -492,12 +498,14 @@ OptionsView::OptionsView(SonobusAudioProcessor& proc, std::function<AudioDeviceM
 
     mOtherOptionsViewport = std::make_unique<Viewport>();
     mOtherOptionsViewport->setViewedComponent(mOptionsComponent.get(), false);
+    mOtherOptionsViewport->setWantsKeyboardFocus(false);
 
     mSettingsTab->addTab(TRANS("OPTIONS"),Colour::fromFloatRGBA(0.1, 0.1, 0.1, 1.0), mOtherOptionsViewport.get(), false);
    // mSettingsTab->addTab(TRANS("HELP"), Colour::fromFloatRGBA(0.1, 0.1, 0.1, 1.0), mHelpComponent.get(), false);
 
     mRecordOptionsViewport = std::make_unique<Viewport>();
     mRecordOptionsViewport->setViewedComponent(mRecOptionsComponent.get(), false);
+    mRecordOptionsViewport->setWantsKeyboardFocus(false);
 
     mSettingsTab->addTab(TRANS("RECORDING"),Colour::fromFloatRGBA(0.1, 0.1, 0.1, 1.0), mRecordOptionsViewport.get(), false);
 
@@ -505,12 +513,14 @@ OptionsView::OptionsView(SonobusAudioProcessor& proc, std::function<AudioDeviceM
 
     mSettingsTab->setFocusContainerType(FocusContainerType::none);
     mSettingsTab->getTabbedButtonBar().setFocusContainerType(FocusContainerType::none);
-    mSettingsTab->getTabbedButtonBar().setWantsKeyboardFocus(true);
-    mSettingsTab->setWantsKeyboardFocus(true);
+    // the tab buttons take focus themselves, so neither container needs to be
+    // a tab stop of its own: unnamed, they only announce as "grouping"
+    mSettingsTab->getTabbedButtonBar().setWantsKeyboardFocus(false);
+    mSettingsTab->setWantsKeyboardFocus(false);
     for (int i=0; i < mSettingsTab->getTabbedButtonBar().getNumTabs(); ++i) {
         if (auto tabbut = mSettingsTab->getTabbedButtonBar().getTabButton(i)) {
-            tabbut->setRadioGroupId(3);
             tabbut->setWantsKeyboardFocus(true);
+            tabbut->setRadioGroupId(3);
         }
         if (auto tabcomp = mSettingsTab->getTabContentComponent(i)) {
             tabcomp->setFocusContainerType(FocusContainerType::focusContainer);
@@ -664,6 +674,8 @@ void OptionsView::updateState(bool ignorecheck)
         if (dispath.startsWith(".")) dispath = recdir.getFullPathName();
     }
     mRecLocationButton->setButtonText(dispath);
+    // the button shows only the path, so name it with what it is as well
+    mRecLocationButton->setTitle(TRANS("Choose record location") + ": " + dispath);
 
     CompressorParams limparams;
     processor.getInputLimiterParams(0, limparams);
