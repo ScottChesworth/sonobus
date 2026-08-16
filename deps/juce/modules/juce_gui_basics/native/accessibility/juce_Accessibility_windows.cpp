@@ -30,6 +30,15 @@ namespace juce
 
 JUCE_BEGIN_IGNORE_WARNINGS_GCC_LIKE ("-Wlanguage-extension-token")
 
+static bool isShuttingDown()
+{
+    if (auto* mm = MessageManager::getInstanceWithoutCreating())
+        if (mm->hasStopMessageBeenSent())
+            return true;
+
+    return false;
+}
+
 static bool isStartingUpOrShuttingDown()
 {
     if (auto* app = JUCEApplicationBase::getInstance())
@@ -314,7 +323,11 @@ namespace WindowsAccessibility
 
     static bool handleWmGetObject (AccessibilityHandler* handler, WPARAM wParam, LPARAM lParam, LRESULT* res)
     {
-        if (isStartingUpOrShuttingDown() || (handler == nullptr || ! isHandlerValid (*handler)))
+        // Refusing here during startup is what stops a screen reader attaching
+        // to a window created while the app initialises: the client is told
+        // there is no provider and does not ask again until the window is
+        // activated afresh. Only refuse once we are actually shutting down.
+        if (isShuttingDown() || (handler == nullptr || ! isHandlerValid (*handler)))
             return false;
 
         if (auto* uiaWrapper = WindowsUIAWrapper::getInstance())
