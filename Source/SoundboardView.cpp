@@ -240,6 +240,13 @@ void SoundboardView::createControlPanel()
     controlsBox.items.add(FlexItem(38, 34, *mNumericHotkeyStateButton).withMargin(1).withFlex(0));
 }
 
+void SoundboardView::grabInitialFocus()
+{
+    if (mBoardSelectComboBox != nullptr && mBoardSelectComboBox->isShowing()) {
+        mBoardSelectComboBox->grabKeyboardFocus();
+    }
+}
+
 void SoundboardView::updateSoundboardSelector()
 {
     // Index shenanigans will go wrong when there are no soundboards, so return early:

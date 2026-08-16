@@ -121,6 +121,9 @@ public:
 
     void updateUseKeybindings();
 
+    // after a side panel closes, put focus back on the button that toggles it
+    void returnFocusToPanelToggle(Component * toggleButton);
+
 
     // file drop
 

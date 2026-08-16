@@ -1489,6 +1489,18 @@ void SonobusAudioProcessorEditor::updateUseKeybindings()
 
 }
 
+void SonobusAudioProcessorEditor::returnFocusToPanelToggle(Component * toggleButton)
+{
+    Component::SafePointer<Component> safeButton (toggleButton);
+
+    MessageManager::callAsync([safeButton]()
+    {
+        if (safeButton != nullptr && safeButton->isShowing()) {
+            safeButton->grabKeyboardFocus();
+        }
+    });
+}
+
 void SonobusAudioProcessorEditor::connectionsChanged(ConnectView *comp)
 {
     updateState(false);
@@ -3304,6 +3316,10 @@ void SonobusAudioProcessorEditor::componentVisibilityChanged (Component& compone
 
     if (&component == mChatView.get()) {
         if (!mChatView->isVisible() && mChatWasVisible) {
+            // hiding the panel destroys whatever had focus and the fallback is
+            // the first control in the window, so put it back on the toggle
+            returnFocusToPanelToggle(mChatButton.get());
+
             if (!mChatOverlay && mChatShowDidResize) {
                 // reduce size
                 int newwidth = getWidth() - mChatView->getWidth();
@@ -3322,6 +3338,8 @@ void SonobusAudioProcessorEditor::componentVisibilityChanged (Component& compone
     }
     else if (&component == mSoundboardView.get()) {
         if (!mSoundboardView->isVisible() && mSoundboardWasVisible) {
+            returnFocusToPanelToggle(mSoundboardButton.get());
+
             if (mSoundboardShowDidResize) {
                 // reduce size
                 int newwidth = getWidth() - mSoundboardView->getWidth();
@@ -4435,6 +4453,15 @@ void SonobusAudioProcessorEditor::showSoundboardPanel(bool show, bool allowresiz
 
     mSoundboardView->setVisible(show);
     mSoundboardView->resized();
+
+#if !(JUCE_IOS || JUCE_ANDROID)
+    // the panel sits among the main window's controls, so opening it does not
+    // otherwise put you anywhere near it. Not on the startup restore, which
+    // comes through with allowresize false.
+    if (show && allowresize) {
+        mSoundboardView->grabInitialFocus();
+    }
+#endif
 }
 
 
