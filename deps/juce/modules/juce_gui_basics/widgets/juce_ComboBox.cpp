@@ -696,7 +696,14 @@ public:
         return comboBox.isPopupActive() ? state.withExpanded() : state.withCollapsed();
     }
 
-    String getTitle() const override  { return comboBox.getText(); }
+    // the value already comes from the value interface, so prefer a title that
+    // names the control, falling back to the value when it has no name
+    String getTitle() const override
+    {
+        auto title = comboBox.getTitle();
+        return title.isNotEmpty() ? title : comboBox.getText();
+    }
+
     String getHelp() const override   { return comboBox.getTooltip(); }
 
 private:

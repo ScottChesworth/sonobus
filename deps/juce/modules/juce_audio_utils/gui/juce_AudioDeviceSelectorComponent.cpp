@@ -113,8 +113,8 @@ public:
 
     String getRowStateText (int row)
     {
-        return deviceManager.isMidiInputDeviceEnabled (items[row].identifier) ? TRANS("selected")
-                                                                             : TRANS("unselected");
+        return deviceManager.isMidiInputDeviceEnabled (items[row].identifier) ? TRANS("checked")
+                                                                             : TRANS("unchecked");
     }
 
     String getNameForRow (int row) override
@@ -718,6 +718,8 @@ private:
             if (outputDeviceDropDown == nullptr)
             {
                 outputDeviceDropDown = std::make_unique<ComboBox>();
+                outputDeviceDropDown->setTitle (type.hasSeparateInputsAndOutputs() ? TRANS ("Output")
+                                                                                   : TRANS ("Device"));
                 outputDeviceDropDown->onChange = [this] { updateConfig (true, false, false, false); };
 
                 addAndMakeVisible (outputDeviceDropDown.get());
@@ -747,6 +749,7 @@ private:
             if (inputDeviceDropDown == nullptr)
             {
                 inputDeviceDropDown = std::make_unique<ComboBox>();
+                inputDeviceDropDown->setTitle (TRANS ("Input"));
                 inputDeviceDropDown->onChange = [this] { updateConfig (false, true, false, false); };
                 addAndMakeVisible (inputDeviceDropDown.get());
 
@@ -768,6 +771,7 @@ private:
         if (sampleRateDropDown == nullptr)
         {
             sampleRateDropDown = std::make_unique<ComboBox>();
+            sampleRateDropDown->setTitle (TRANS ("Sample rate"));
             addAndMakeVisible (sampleRateDropDown.get());
 
             sampleRateLabel = std::make_unique<Label> (String{}, TRANS ("Sample rate:"));
@@ -798,6 +802,7 @@ private:
         if (bufferSizeDropDown == nullptr)
         {
             bufferSizeDropDown = std::make_unique<ComboBox>();
+            bufferSizeDropDown->setTitle (TRANS ("Audio Buffer Size"));
             addAndMakeVisible (bufferSizeDropDown.get());
 
             bufferSizeLabel = std::make_unique<Label> (String{}, TRANS ("Audio Buffer Size:"));
@@ -907,7 +912,7 @@ public:
 
         String getRowStateText (int row)
         {
-            return isRowEnabled (row) ? TRANS("selected") : TRANS("unselected");
+            return isRowEnabled (row) ? TRANS("checked") : TRANS("unchecked");
         }
 
         String getNameForRow (int row) override
@@ -1141,6 +1146,7 @@ AudioDeviceSelectorComponent::AudioDeviceSelectorComponent (AudioDeviceManager& 
     if (types.size() > 1)
     {
         deviceTypeDropDown = std::make_unique<ComboBox>();
+        deviceTypeDropDown->setTitle (TRANS ("Audio device type"));
 
         for (int i = 0; i < types.size(); ++i)
             deviceTypeDropDown->addItem (types.getUnchecked (i)->getTypeName(), i + 1);
@@ -1181,6 +1187,7 @@ AudioDeviceSelectorComponent::AudioDeviceSelectorComponent (AudioDeviceManager& 
     if (showMidiOutputSelector)
     {
         midiOutputSelector = std::make_unique<ComboBox>();
+        midiOutputSelector->setTitle (TRANS ("MIDI Output"));
         addAndMakeVisible (midiOutputSelector.get());
         midiOutputSelector->onChange = [this] { updateMidiOutput(); };
 
