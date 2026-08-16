@@ -13,8 +13,9 @@ if [ -n "${VST2_SDK_PATH}" ] ; then
 fi
 
 
-#cmake -G "Visual Studio 15 2017" -A "x64" $DEPS -B build
-cmake -G "Visual Studio 16 2019" -A "x64" $DEPS -B build
+# Override for other Visual Studio versions, eg.
+#   VS_GENERATOR="Visual Studio 16 2019" ./setupcmakewin.sh
+cmake -G "${VS_GENERATOR:-Visual Studio 17 2022}" -A "x64" $DEPS -B build
 
 
 

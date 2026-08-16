@@ -61,14 +61,26 @@ produced at `buildXcode/SonoBus.xcodeproj`.
 
 ### On Windows
 
-You will need [CMake](https://cmake.org) >= 3.15, and  Visual Studio 2017
+You will need [CMake](https://cmake.org) >= 3.15, and  Visual Studio 2022
 installed. You'll also need Cygwin installed if you want to use the scripts
 below, but you can also use CMake in other ways if you prefer.
+
+The build has `JUCE_ASIO` enabled, so it also needs the Steinberg ASIO SDK
+unpacked next to this repository, such that `../asiosdk/common/iasiodrv.h`
+exists. Download it from
+[steinberg.net](https://www.steinberg.net/developers/) and rename the
+unpacked versioned folder to `asiosdk`. Without it the build fails with
+`error C1083: Cannot open include file: 'iasiodrv.h'`.
 
 ```
 ./setupcmakewin.sh
 ./buildcmake.sh
 ``` 
+
+`setupcmakewin.sh` generates a Visual Studio 2022 project. For another
+version, set `VS_GENERATOR`, eg.
+`VS_GENERATOR="Visual Studio 16 2019" ./setupcmakewin.sh`.
+
 The resulting application and plugins will end up under `build/SonoBus_artefacts/Release`
 when the build completes. The MSVC project/solution can be found in
 build/SonoBus_artefacts as well after the cmake setup step.
