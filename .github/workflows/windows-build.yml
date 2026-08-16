@@ -1,0 +1,60 @@
+name: Windows build
+
+# Builds the standalone app and the VST3s, and keeps them as artifacts so that a
+# test build can be handed to someone without them having to build it.
+on:
+  push:
+    branches: [local-dev, accessibility-improvements, menubar-accessibility]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # CMakeLists expects the ASIO SDK beside the checkout, which is where it
+      # sits when you unpack it yourself. The headers are in the repository
+      # under deps, so put a copy where the build looks for it.
+      - name: Put the ASIO SDK where the build expects it
+        shell: bash
+        run: cp -r deps/asiosdk ../asiosdk
+
+      - name: Configure
+        run: cmake -G "Visual Studio 17 2022" -A x64 -B build
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Collect what was built
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          cp build/SonoBus_artefacts/Release/Standalone/SonoBus.exe artifacts/
+          cp -r build/SonoBus_artefacts/Release/VST3/SonoBus.vst3 artifacts/
+          cp -r build/SonoBusInst_artefacts/Release/VST3/SonoBusInstrument.vst3 artifacts/
+          ls -la artifacts
+
+      # The app is unsigned, so SmartScreen will stop it the first time. Getting
+      # past that dialog is itself awkward with a screen reader, so spell it out.
+      - name: Note for testers
+        shell: bash
+        run: |
+          cat > artifacts/READ_ME_FIRST.txt <<'EOF'
+          This is an unsigned test build of SonoBus.
+
+          Windows SmartScreen will stop it the first time you run it, with a
+          dialog saying it protected your PC. To run it anyway:
+            press the More info link, then the Run anyway button that appears.
+
+          It was built from a branch with accessibility changes. Please report
+          what you find, including anything that used to work and no longer does.
+          EOF
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sonobus-windows-${{ github.sha }}
+          path: artifacts
+          retention-days: 30
