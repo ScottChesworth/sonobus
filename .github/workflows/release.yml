@@ -1,0 +1,112 @@
+name: Release
+
+# Builds both platforms and publishes them as a release, so that a test build
+# can be downloaded by anyone, without a GitHub account and without digging
+# through workflow runs.
+#
+# To make one:
+#   git tag -a test-2026-08-16 -m "what is worth trying in this one"
+#   git push fork test-2026-08-16
+on:
+  push:
+    tags: ['*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put the ASIO SDK where the build expects it
+        shell: bash
+        run: cp -r deps/asiosdk ../asiosdk
+
+      - name: Configure
+        run: cmake -A x64 -B build
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Package
+        shell: bash
+        run: |
+          mkdir -p pkg
+          cp build/SonoBus_artefacts/Release/Standalone/SonoBus.exe pkg/
+          cp -r build/SonoBus_artefacts/Release/VST3/SonoBus.vst3 pkg/
+          cp -r build/SonoBusInst_artefacts/Release/VST3/SonoBusInstrument.vst3 pkg/
+          cat > pkg/READ_ME_FIRST.txt <<'EOF'
+          This is an unsigned test build of SonoBus.
+
+          Windows SmartScreen will stop it the first time you run it, with a
+          dialog saying it protected your PC. To run it anyway:
+            press the More info link, then the Run anyway button that appears.
+          EOF
+          cd pkg && 7z a ../sonobus-windows.zip .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: sonobus-windows.zip
+
+  macos:
+    # See the macOS build workflow: not macos-latest, whose SDK has obsoleted an
+    # API the vendored JUCE still calls.
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -DCMAKE_BUILD_TYPE=Release -B build
+
+      - name: Build
+        run: cmake --build build --config Release -j $(sysctl -n hw.logicalcpu)
+
+      - name: Package
+        run: |
+          mkdir -p pkg
+          cp -R build/SonoBus_artefacts/Release/Standalone/SonoBus.app pkg/
+          cp -R build/SonoBus_artefacts/Release/VST3/SonoBus.vst3 pkg/
+          cp -R build/SonoBusInst_artefacts/Release/VST3/SonoBusInstrument.vst3 pkg/
+          cat > pkg/READ_ME_FIRST.txt <<'EOF'
+          This is an unsigned test build of SonoBus.
+
+          macOS will refuse to open it the first time. To allow it:
+            open System Settings, go to Privacy & Security, scroll to Security,
+            and choose Open Anyway next to the message about SonoBus.
+          EOF
+          # ditto rather than zip, so that the app bundle survives intact
+          ditto -c -k --sequesterRsrc --keepParent pkg sonobus-macos.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: sonobus-macos.zip
+
+  publish:
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: downloaded
+
+      - name: Publish
+        uses: softprops/action-gh-release@v2
+        with:
+          files: downloaded/**/*.zip
+          prerelease: true
+          generate_release_notes: true
+          body: |
+            An accessibility test build of SonoBus, not an official release.
+
+            Both builds are unsigned, so Windows and macOS will each object the
+            first time. Each download has a READ_ME_FIRST.txt saying how to get
+            past that.
+
+            What to try, and what has changed, is in the README on the
+            local-dev branch. Reports of anything that reads badly, or that used
+            to work better, are what these builds are for.
