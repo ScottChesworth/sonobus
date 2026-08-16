@@ -27,39 +27,24 @@ intercepted, please keep that in mind. All audio is sent directly between users 
 
 
 
-# Accessibility improvements in this fork
+## Accessibility improvements in this fork
 
-This fork adds screen reader and keyboard support that upstream SonoBus does
-not have yet. It is a work in progress and testing is very welcome, especially
-from people who use a screen reader every day. If something here used to work
-and now does not, that is worth reporting too.
+This fork aims to improve screen reader and keyboard support. All improvements will be offered to SonoBus upstream when screen reader users have confirmed they're working well.
 
-1. **The app speaks from the moment it opens.** Tab straight after launching,
-   without clicking anything first. You should hear the Connect button.
-2. **Nothing unnamed in the tab order.** Tab all the way round the main window,
-   the Settings dialog and the Connect dialog. Every stop should say what it is.
-3. **Comboboxes behave like comboboxes.** On any dropdown, try the arrow keys
-   with it closed, then Alt+Down to open it, and arrow through the choices.
-4. **Buttons take Space as well as Enter**, and report their state when you
-   toggle them. Try the mute and record buttons.
-5. **Radio groups are one tab stop.** In Settings, tab to the row of tabs and
-   move along it with the arrows.
-6. **Lists read properly.** The channel lists in Settings, Audio, and the
-   public groups list in the Connect dialog. Arrow through them, and use Space
-   to check and uncheck channels.
-7. **Sliders have proper keyboard control.** Arrows for small steps, Page Up and
-   Down for bigger ones, Home and End for the ends, and Return to type an exact
-   value.
-8. **Editing text announces properly**, including the character you delete with
-   Backspace, which was silent before.
-9. **The menu bar works from the keyboard.** Press Alt, move along with the
-   arrows, open a menu with Return or Down. Disabled items are announced now
-   rather than skipped over silently.
-10. **Shortcuts say what they did.** Ctrl+M, Ctrl+R, Ctrl+G and so on. Each
-    button's help text also names its shortcut.
+1. Improved focus when the standalone app starts. It should land on the Connect button. Open the app and check that it does.
+2. Tidied up tab orders on all screens. Tab all the way round the main window, the Settings dialog and the Connect dialog. Every control should speak relevant info and tell you about shortcuts wherever those exist. Please report any dead spots or feedback that could be clarified.
+3. Made comboboxes behave like native controls on Windows. Try arrow keys when comboboxes are closed to scroll, also try Alt+Down to open and arrow through choices.
+4. Buttons throughout all screens are pressable with Space as well as Enter, and all toggles should report their state now. If you find any I missed, please let me know where.
+5. Radio groups feel native now: one tab stop for the group, and arrows to change the selection.
+6. Improved how lists behave (both styles, single and multi-select). Try arrowing through the public or recent groups lists in the Connect dialog. Also try the channel selection lists in Settings, where arrows move and Space checks or unchecks a channel.
+7. Sliders can be adjusted with more keystrokes. Try arrows for small steps, Page keys for bigger ones, Home and End for maximum/minimum values. Hitting Enter on a slider provides an edit field where you can type an exact value.
+8. Editing text reports more reliably, especially reading characters or words you're removing with Backspace.
+9. On Windows, added a properly accessible menu bar. Check that Alt focuses it, that arrows move along it, and that Return or Down opens a menu. Make sure that focus lands on the topmost menu item. Disabled menu items are selected and reported accurately instead of being skipped over silently. Shortcuts are reported automatically.
+10. Made some shortcuts speak on the fly. Try Control+M, Control+R, Control+U and so on. When a shortcut toggles visibility (like Control+G to show the soundboard), focus is moved to the relevant area automatically, and put back if you hit the shortcut again or press Close.
 
-Most of these are fixes in JUCE, the framework SonoBus is built on, so they may
-turn up in other JUCE applications in time.
+If something mentioned here used to work better for you, that's worth reporting too.
+
+Most of these are fixes in JUCE, the framework SonoBus is built on. Right now the fork uses an older vendored copy of JUCE, but I'm aiming to get some of this into JUCE core once I know it's solid.
 
 # Installing
 
