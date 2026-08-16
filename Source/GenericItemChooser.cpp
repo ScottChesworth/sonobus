@@ -31,10 +31,12 @@ CallOutBox& GenericItemChooser::launchPopupChooser(const Array<GenericItemChoose
     }
     
     
+    auto * chooserPtr = chooser.get();
+
     CallOutBox & box = CallOutBox::launchAsynchronously (std::move(chooser), targetBounds, targetComponent, false);
     box.setDismissalMouseClicksAreAlwaysConsumed(true);
     // box.setArrowSize(0);
-    box.grabKeyboardFocus();
+    chooserPtr->grabListKeyboardFocus();
 
     return box;
 }
@@ -54,10 +56,12 @@ CallOutBox& GenericItemChooser::launchPopupChooser(const Array<GenericItemChoose
         chooser->setMaxHeight(maxheight);
     }
 
+    auto * chooserPtr = chooser.get();
+
     CallOutBox & box = CallOutBox::launchAsynchronously (std::move(chooser), targetBounds, targetComponent);
     box.setDismissalMouseClicksAreAlwaysConsumed(true);
     // box.setArrowSize(0);
-    box.grabKeyboardFocus();
+    chooserPtr->grabListKeyboardFocus();
 
     return box;
 }
@@ -119,6 +123,31 @@ void GenericItemChooser::setCurrentRow(int index)
     selrows.addRange(Range<int>(index,index+1));
     table.setSelectedRows(selrows);
     table.updateContent();
+}
+
+void GenericItemChooser::grabListKeyboardFocus()
+{
+    table.grabKeyboardFocus();
+    focusRowForAccessibility(currentIndex);
+}
+
+// ListBox only posts rowSelectionChanged on the list itself, which leaves a
+// screen reader with nothing to read. Move accessibility focus onto the row.
+void GenericItemChooser::focusRowForAccessibility(int row)
+{
+    if (row < 0)
+        return;
+
+    if (auto * viewed = table.getViewport()->getViewedComponent()) {
+        for (auto * child : viewed->getChildren()) {
+            if (table.getRowNumberOfComponent(child) == row) {
+                if (auto * handler = child->getAccessibilityHandler()) {
+                    handler->grabFocus();
+                }
+                return;
+            }
+        }
+    }
 }
 
 
@@ -216,8 +245,8 @@ void GenericItemChooser::listBoxItemClicked (int rowNumber, const MouseEvent& e)
 
 void GenericItemChooser::selectedRowsChanged(int lastRowSelected)
 {
-    // notify listeners
-    DBG("Selected rows changed");
+    currentIndex = lastRowSelected;
+    focusRowForAccessibility(lastRowSelected);
 }
 
 void GenericItemChooser::deleteKeyPressed (int)

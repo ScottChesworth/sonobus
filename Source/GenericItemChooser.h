@@ -56,6 +56,12 @@ public:
     
     void setCurrentRow(int index);
     int getCurrentRow() const { return currentIndex; }
+
+    // focus the item list itself, so that screen readers follow the rows
+    void grabListKeyboardFocus();
+
+    // move accessibility focus onto a row, so screen readers announce it
+    void focusRowForAccessibility(int row);
     
     //==============================================================================
     void resized() override;
