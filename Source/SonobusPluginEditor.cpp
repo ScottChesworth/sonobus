@@ -3506,30 +3506,23 @@ bool SonobusAudioProcessorEditor::keyStateChanged (bool isKeyDown)
         return true;
     }
 
-#if 0
+    // alt on its own moves to the menu bar, as it does elsewhere on these
+    // platforms. keyPressed clears mAltReleaseShouldAct, so alt with a letter
+    // stays a shortcut and does not land you here.
     if (!mAltReleaseIsPending && ModifierKeys::currentModifiers.isAltDown()) {
-        DBG("Alt down");
         mAltReleaseIsPending = true;
         mAltReleaseShouldAct = true;
     }
     else if (mAltReleaseIsPending && !ModifierKeys::currentModifiers.isAltDown()) {
-        DBG("Alt release");
         mAltReleaseIsPending = false;
-        // on windows focus menubar
+
 #if (JUCE_WINDOWS || JUCE_LINUX)
-        if (mAltReleaseShouldAct && mMenuBar) {
-            if (mMenuBar->hasKeyboardFocus(true)) {
-                PopupMenu::dismissAllActiveMenus();
-            }
-            else {
-                mMenuBar->grabKeyboardFocus();
-                mMenuBar->showMenu(0);
-            }
+        if (mAltReleaseShouldAct && mMenuBar && !processor.getDisableKeyboardShortcuts()) {
+            mMenuBar->startKeyboardNavigation();
         }
 #endif
         mAltReleaseShouldAct = false;
     }
-#endif
 
     return pttdown;
 }
@@ -6098,11 +6091,13 @@ void SonobusAudioProcessorEditor::populateRecentSetupsMenu(PopupMenu & popup)
 
 StringArray SonobusAudioProcessorEditor::SonobusMenuBarModel::getMenuBarNames()
 {
-    return StringArray(TRANS("File"),
-                       TRANS("Connect"),
-                       TRANS("Group"),
-                       TRANS("Transport"),
-                       TRANS("View")
+    // the marked letter is the menu's access key, which a screen reader reads
+    // out, and matches the Show...Menu shortcut each one already has
+    return StringArray(TRANS("&File"),
+                       TRANS("&Connect"),
+                       TRANS("&Group"),
+                       TRANS("&Transport"),
+                       TRANS("&View")
                        );
     //TRANS("Help"));
 }

@@ -151,6 +151,34 @@ public:
     */
     virtual String getHelp() const                   { return component.getHelpText(); }
 
+    /** Returns the keystroke that moves focus straight to this element, such as
+        "Alt+F" for a menu named "&File".
+
+        A screen reader reads this out after the element, so that the shortcut
+        can be learned in passing. The default is empty, meaning there is none.
+    */
+    virtual String getAccessKey() const              { return {}; }
+
+    /** Returns whether the UI element can currently be used.
+
+        A disabled element is still reported, so that it can be found and its
+        existence understood, but a screen reader will say that it is
+        unavailable. The default follows the Component's own enabled state,
+        which is not always the right answer: a menu item, for instance, is
+        drawn by its menu rather than being a disabled Component of its own.
+    */
+    virtual bool isEnabled() const                   { return component.isEnabled(); }
+
+    /** Returns the keystroke that carries out this element's action without
+        going near it, such as "ctrl + O" for a menu item that opens a file.
+
+        A screen reader reads this out after the element, which is how a
+        shortcut is learned by someone who cannot read it off the menu. Unlike
+        the access key, this works from wherever focus happens to be. The
+        default is empty, meaning there is none.
+    */
+    virtual String getAcceleratorKey() const         { return {}; }
+
     /** Returns the current state of the UI element.
 
         The default implementation of this method will set the focusable flag and, if

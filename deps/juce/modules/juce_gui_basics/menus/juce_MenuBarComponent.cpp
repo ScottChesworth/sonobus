@@ -31,12 +31,57 @@ class MenuBarComponent::AccessibleItemComponent final : public Component
 public:
     AccessibleItemComponent (MenuBarComponent& comp, const String& menuItemName)
         : owner (comp),
-          name (menuItemName)
+          name (removeMnemonicMarker (menuItemName)),
+          accessKey (accessKeyFromMnemonic (menuItemName))
     {
         setInterceptsMouseClicks (false, false);
     }
 
-    const String& getName() const noexcept    { return name; }
+    const String& getName() const noexcept       { return name; }
+    const String& getAccessKey() const noexcept  { return accessKey; }
+
+    /** Takes the marker out of a name like "&File", leaving what is displayed.
+        A doubled "&&" is an escaped ampersand, as it is elsewhere.
+    */
+    static String removeMnemonicMarker (const String& menuItemName)
+    {
+        String result;
+
+        for (auto c = menuItemName.getCharPointer(); ! c.isEmpty(); ++c)
+        {
+            if (*c == '&')
+            {
+                ++c;
+
+                if (c.isEmpty())
+                    break;
+            }
+
+            result += *c;
+        }
+
+        return result;
+    }
+
+    /** Returns the keystroke a name like "&File" describes, or nothing. */
+    static String accessKeyFromMnemonic (const String& menuItemName)
+    {
+        for (auto c = menuItemName.getCharPointer(); ! c.isEmpty(); ++c)
+        {
+            if (*c != '&')
+                continue;
+
+            ++c;
+
+            if (c.isEmpty())
+                break;
+
+            if (*c != '&')
+                return "Alt+" + String::charToString (CharacterFunctions::toUpperCase (*c));
+        }
+
+        return {};
+    }
 
 private:
     std::unique_ptr<AccessibilityHandler> createAccessibilityHandler() override
@@ -52,7 +97,21 @@ private:
             {
             }
 
-            String getTitle() const override  { return itemComponent.name; }
+            String getTitle() const override      { return itemComponent.name; }
+            String getAccessKey() const override  { return itemComponent.accessKey; }
+
+            AccessibleState getCurrentState() const override
+            {
+                // a menu title opens a menu, so report that it expands and
+                // whether it currently is: without this the expand/collapse
+                // pattern is never offered and a reader cannot say "submenu"
+                auto state = AccessibilityHandler::getCurrentState().withExpandable();
+
+                const auto index = itemComponent.owner.indexOfItemComponent (&itemComponent);
+
+                return itemComponent.owner.currentPopupIndex == index ? state.withExpanded()
+                                                                      : state.withCollapsed();
+            }
 
         private:
             static AccessibilityActions getAccessibilityActions (AccessibleItemComponent& item)
@@ -73,6 +132,7 @@ private:
 
     MenuBarComponent& owner;
     const String name;
+    const String accessKey;
 };
 
 MenuBarComponent::MenuBarComponent (MenuBarModel* m)
@@ -224,6 +284,14 @@ void MenuBarComponent::updateItemUnderMouse (Point<int> p)
 
 void MenuBarComponent::showMenu (int index)
 {
+    showMenu (index, false);
+}
+
+// Opening from the keyboard puts the highlight on the first item, as a menu
+// opened with the keyboard does elsewhere. Opening with the mouse does not, so
+// that the pointer still decides.
+void MenuBarComponent::showMenu (int index, bool selectFirstItem)
+{
     if (index == currentPopupIndex)
         return;
 
@@ -248,6 +316,22 @@ void MenuBarComponent::showMenu (int index)
 
         auto itemBounds = itemComponent->getBounds();
 
+        auto firstItemId = 0;
+
+        if (selectFirstItem)
+        {
+            for (PopupMenu::MenuItemIterator iterator (m); iterator.next();)
+            {
+                const auto& item = iterator.getItem();
+
+                if (item.isSeparator || ! item.isEnabled)
+                    continue;
+
+                firstItemId = item.itemID;
+                break;
+            }
+        }
+
         const auto callback = [ref = SafePointer<MenuBarComponent> (this), index] (int result)
         {
             if (ref != nullptr)
@@ -256,7 +340,8 @@ void MenuBarComponent::showMenu (int index)
 
         m.showMenuAsync (PopupMenu::Options().withTargetComponent (this)
                                              .withTargetScreenArea (localAreaToGlobal (itemBounds))
-                                             .withMinimumWidth (itemBounds.getWidth()),
+                                             .withMinimumWidth (itemBounds.getWidth())
+                                             .withInitiallySelectedItem (firstItemId),
                          callback);
     }
 }
@@ -274,6 +359,14 @@ void MenuBarComponent::handleCommandMessage (int commandId)
 
     if (numActiveMenus == 0)
         setOpenItem (-1);
+
+    // a menu closed without a choice being made, so focus comes back to the bar
+    if (keyboardNavigationActive && numActiveMenus == 0 && commandId == 0)
+    {
+        grabKeyboardFocus();
+        setItemUnderMouse (topLevelIndexDismissed);
+        announceItemWhenSettled (topLevelIndexDismissed);
+    }
 
     if (commandId != 0 && model != nullptr)
         model->menuItemSelected (commandId, topLevelIndexDismissed);
@@ -346,24 +439,153 @@ void MenuBarComponent::mouseMove (const MouseEvent& e)
     }
 }
 
+int MenuBarComponent::currentKeyboardItem() const
+{
+    const auto numMenus = (int) itemComponents.size();
+
+    if (numMenus == 0)
+        return -1;
+
+    const auto index = currentPopupIndex >= 0 ? currentPopupIndex : itemUnderMouse;
+
+    return jlimit (0, numMenus - 1, index);
+}
+
+// setItemUnderMouse only moves accessibility focus when the highlight changes,
+// but the same item can need announcing again, such as on returning from a menu
+void MenuBarComponent::announceItem (int index)
+{
+    if (! isPositiveAndBelow (index, (int) itemComponents.size()))
+        return;
+
+    if (auto* handler = itemComponents[(size_t) index]->getAccessibilityHandler())
+        handler->grabFocus();
+}
+
+void MenuBarComponent::startKeyboardNavigation()
+{
+    if (itemComponents.empty())
+        return;
+
+    if (! keyboardNavigationActive)
+        componentThatHadFocus = Component::getCurrentlyFocusedComponent();
+
+    keyboardNavigationActive = true;
+
+    // only focusable while being navigated, so that it is not a tab stop
+    setWantsKeyboardFocus (true);
+    grabKeyboardFocus();
+
+    const auto index = jmax (0, currentKeyboardItem());
+    setItemUnderMouse (index);
+    announceItemWhenSettled (index);
+}
+
+// Used where focus has just arrived on the bar, either as navigation starts or
+// on coming back from a menu. The bar only becomes focusable at that point, and
+// a client that still has it cached as unfocusable ignores the focus that
+// follows, so give it a moment to catch up before saying where we are.
+void MenuBarComponent::announceItemWhenSettled (int index)
+{
+    Component::SafePointer<MenuBarComponent> safeThis (this);
+
+    Timer::callAfterDelay (100, [safeThis, index]
+    {
+        if (safeThis != nullptr && safeThis->keyboardNavigationActive)
+            safeThis->announceItem (index);
+    });
+}
+
+void MenuBarComponent::stopKeyboardNavigation()
+{
+    if (! keyboardNavigationActive)
+        return;
+
+    keyboardNavigationActive = false;
+    setItemUnderMouse (-1);
+    setWantsKeyboardFocus (false);
+
+    if (componentThatHadFocus != nullptr && componentThatHadFocus->isShowing())
+        componentThatHadFocus->grabKeyboardFocus();
+
+    componentThatHadFocus = nullptr;
+}
+
+void MenuBarComponent::focusLost (FocusChangeType)
+{
+    // clicking or tabbing away ends navigation, but opening a menu moves focus
+    // to the popup, which should not
+    if (keyboardNavigationActive && currentPopupIndex < 0)
+    {
+        keyboardNavigationActive = false;
+        setItemUnderMouse (-1);
+        setWantsKeyboardFocus (false);
+        componentThatHadFocus = nullptr;
+    }
+}
+
 bool MenuBarComponent::keyPressed (const KeyPress& key)
 {
     const auto numMenus = (int) itemComponents.size();
 
     if (numMenus > 0)
     {
-        const auto currentIndex = jlimit (0, numMenus - 1, currentPopupIndex);
+        const auto currentIndex = currentKeyboardItem();
+
+        const auto moveTo = [this] (int index)
+        {
+            // with a menu open, moving along opens the next one, as it does
+            // with the mouse held down. Otherwise just move the highlight.
+            if (currentPopupIndex >= 0)
+            {
+                showMenu (index);
+            }
+            else
+            {
+                setItemUnderMouse (index);
+                announceItem (index);
+            }
+        };
 
         if (key.isKeyCode (KeyPress::leftKey))
         {
-            showMenu ((currentIndex + numMenus - 1) % numMenus);
+            moveTo ((currentIndex + numMenus - 1) % numMenus);
             return true;
         }
 
         if (key.isKeyCode (KeyPress::rightKey))
         {
-            showMenu ((currentIndex + 1) % numMenus);
+            moveTo ((currentIndex + 1) % numMenus);
             return true;
+        }
+
+        if (keyboardNavigationActive)
+        {
+            if (key.isKeyCode (KeyPress::returnKey)
+                || key.isKeyCode (KeyPress::downKey)
+                || key.isKeyCode (KeyPress::upKey))
+            {
+                showMenu (currentIndex, true);
+                return true;
+            }
+
+            if (key.isKeyCode (KeyPress::homeKey))
+            {
+                moveTo (0);
+                return true;
+            }
+
+            if (key.isKeyCode (KeyPress::endKey))
+            {
+                moveTo (numMenus - 1);
+                return true;
+            }
+
+            if (key.isKeyCode (KeyPress::escapeKey))
+            {
+                stopKeyboardNavigation();
+                return true;
+            }
         }
     }
 
@@ -458,7 +680,11 @@ std::unique_ptr<AccessibilityHandler> MenuBarComponent::createAccessibilityHandl
         {
         }
 
-        AccessibleState getCurrentState() const override  { return AccessibleState().withIgnored(); }
+        AccessibleState getCurrentState() const override
+        {
+            // reachable by keyboard, so it should be reported rather than hidden
+            return AccessibilityHandler::getCurrentState();
+        }
     };
 
     return std::make_unique<MenuBarComponentAccessibilityHandler> (*this);

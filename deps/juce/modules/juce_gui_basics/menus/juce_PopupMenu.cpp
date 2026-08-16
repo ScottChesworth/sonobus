@@ -162,26 +162,35 @@ struct ItemComponent final : public Component
 
     void setHighlighted (bool shouldBeHighlighted)
     {
-        shouldBeHighlighted = shouldBeHighlighted && item.isEnabled;
+        const auto shouldDrawAsHighlighted = shouldBeHighlighted && item.isEnabled;
 
-        if (isHighlighted != shouldBeHighlighted)
+        if (isHighlighted != shouldDrawAsHighlighted)
         {
-            isHighlighted = shouldBeHighlighted;
+            isHighlighted = shouldDrawAsHighlighted;
 
             if (customComp != nullptr)
-                customComp->setHighlighted (shouldBeHighlighted);
-
-            if (isHighlighted)
-                if (auto* handler = getAccessibilityHandler())
-                    handler->grabFocus();
+                customComp->setHighlighted (shouldDrawAsHighlighted);
 
             repaint();
         }
+
+        // A disabled item is not drawn as highlighted, but moving onto it still
+        // has to move accessibility focus, or arrowing through the menu passes
+        // over it in silence.
+        if (shouldBeHighlighted)
+            if (auto* handler = getAccessibilityHandler())
+                handler->grabFocus();
     }
 
     static bool isAccessibilityHandlerRequired (const PopupMenu::Item& item)
     {
-        return item.isSectionHeader || hasActiveSubMenu (item) || canBeTriggered (item);
+        // A disabled item is reported too. Leaving it out means someone who
+        // cannot see the menu has no idea the entry exists at all, rather than
+        // knowing it is there and currently unavailable.
+        return item.isSectionHeader
+            || hasActiveSubMenu (item)
+            || canBeTriggered (item)
+            || (! item.isEnabled && ! item.isSeparator);
     }
 
     PopupMenu::Item item;
@@ -203,6 +212,19 @@ private:
         String getTitle() const override
         {
             return itemComponent.item.text;
+        }
+
+        bool isEnabled() const override
+        {
+            // the component is not disabled: the menu draws the item greyed out
+            return itemComponent.item.isEnabled;
+        }
+
+        String getAcceleratorKey() const override
+        {
+            // the same text the menu draws down its right hand side, which is
+            // how everyone else finds out that the shortcut exists
+            return itemComponent.item.shortcutKeyDescription;
         }
 
         AccessibleState getCurrentState() const override
@@ -1252,7 +1274,12 @@ struct MenuWindow final : public Component
 
             if (auto* mic = items.getUnchecked ((start + items.size()) % items.size()))
             {
-                if (canBeTriggered (mic->item) || hasActiveSubMenu (mic->item))
+                // Disabled items are moved through as well, so that they can be
+                // discovered rather than silently missing. Triggering one is
+                // still refused, by triggerCurrentlyHighlightedItem.
+                if (canBeTriggered (mic->item)
+                    || hasActiveSubMenu (mic->item)
+                    || (! mic->item.isEnabled && ! mic->item.isSeparator && ! mic->item.isSectionHeader))
                 {
                     setCurrentlyHighlightedChild (mic);
                     return;

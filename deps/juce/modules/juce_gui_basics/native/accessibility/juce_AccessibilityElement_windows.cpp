@@ -377,6 +377,12 @@ JUCE_COMRESULT AccessibilityNativeHandle::GetPropertyValue (PROPERTYID propertyI
             case UIA_HelpTextPropertyId:
                 VariantHelpers::setString (accessibilityHandler.getHelp(), pRetVal);
                 break;
+            case UIA_AccessKeyPropertyId:
+                VariantHelpers::setString (accessibilityHandler.getAccessKey(), pRetVal);
+                break;
+            case UIA_AcceleratorKeyPropertyId:
+                VariantHelpers::setString (accessibilityHandler.getAcceleratorKey(), pRetVal);
+                break;
             case UIA_IsContentElementPropertyId:
                 VariantHelpers::setBool (! ignored && accessibilityHandler.isVisibleWithinParent(),
                                          pRetVal);
@@ -388,7 +394,7 @@ JUCE_COMRESULT AccessibilityNativeHandle::GetPropertyValue (PROPERTYID propertyI
                 VariantHelpers::setBool (role == AccessibilityRole::dialogWindow, pRetVal);
                 break;
             case UIA_IsEnabledPropertyId:
-                VariantHelpers::setBool (accessibilityHandler.getComponent().isEnabled(), pRetVal);
+                VariantHelpers::setBool (accessibilityHandler.isEnabled(), pRetVal);
                 break;
             case UIA_IsKeyboardFocusablePropertyId:
                 VariantHelpers::setBool (state.isFocusable(), pRetVal);
