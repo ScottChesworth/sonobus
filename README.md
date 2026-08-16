@@ -27,6 +27,40 @@ intercepted, please keep that in mind. All audio is sent directly between users 
 
 
 
+# Accessibility improvements in this fork
+
+This fork adds screen reader and keyboard support that upstream SonoBus does
+not have yet. It is a work in progress and testing is very welcome, especially
+from people who use a screen reader every day. If something here used to work
+and now does not, that is worth reporting too.
+
+1. **The app speaks from the moment it opens.** Tab straight after launching,
+   without clicking anything first. You should hear the Connect button.
+2. **Nothing unnamed in the tab order.** Tab all the way round the main window,
+   the Settings dialog and the Connect dialog. Every stop should say what it is.
+3. **Comboboxes behave like comboboxes.** On any dropdown, try the arrow keys
+   with it closed, then Alt+Down to open it, and arrow through the choices.
+4. **Buttons take Space as well as Enter**, and report their state when you
+   toggle them. Try the mute and record buttons.
+5. **Radio groups are one tab stop.** In Settings, tab to the row of tabs and
+   move along it with the arrows.
+6. **Lists read properly.** The channel lists in Settings, Audio, and the
+   public groups list in the Connect dialog. Arrow through them, and use Space
+   to check and uncheck channels.
+7. **Sliders have proper keyboard control.** Arrows for small steps, Page Up and
+   Down for bigger ones, Home and End for the ends, and Return to type an exact
+   value.
+8. **Editing text announces properly**, including the character you delete with
+   Backspace, which was silent before.
+9. **The menu bar works from the keyboard.** Press Alt, move along with the
+   arrows, open a menu with Return or Down. Disabled items are announced now
+   rather than skipped over silently.
+10. **Shortcuts say what they did.** Ctrl+M, Ctrl+R, Ctrl+G and so on. Each
+    button's help text also names its shortcut.
+
+Most of these are fixes in JUCE, the framework SonoBus is built on, so they may
+turn up in other JUCE applications in time.
+
 # Installing
 
 ## Windows and Mac
