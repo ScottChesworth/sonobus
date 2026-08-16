@@ -1,6 +1,6 @@
 #!/bin/bash
 
-DEFS=""
+DEPS=""
 
 if [ -n "${AAX_SDK_PATH}" ] ; then
   echo "Will build AAX plugin"
