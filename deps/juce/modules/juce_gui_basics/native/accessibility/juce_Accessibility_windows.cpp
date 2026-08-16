@@ -206,6 +206,21 @@ void AccessibilityHandler::notifyAccessibilityEvent (AccessibilityEvent eventTyp
 
     if (eventType == AccessibilityEvent::valueChanged)
     {
+        // A checkable element carries its state in the toggle pattern, and that
+        // is the property a screen reader watches, so raise it rather than the
+        // value. Without this, only a toggle driven through UIA is announced,
+        // and flipping one from the keyboard is silent.
+        if (getCurrentState().isCheckable())
+        {
+            VARIANT newValue;
+            VariantHelpers::setInt (getCurrentState().isChecked() ? ComTypes::ToggleState_On
+                                                                  : ComTypes::ToggleState_Off,
+                                    &newValue);
+
+            sendAccessibilityPropertyChangedEvent (*this, UIA_ToggleToggleStatePropertyId, newValue);
+            return;
+        }
+
         if (auto* valueInterface = getValueInterface())
         {
             const auto propertyType = getRole() == AccessibilityRole::slider ? UIA_RangeValueValuePropertyId

@@ -436,6 +436,15 @@ void Button::internalClickCallback (const ModifierKeys& modifiers)
         if (shouldBeOn != getToggleState())
         {
             setToggleState (shouldBeOn, sendNotification);
+
+            // setToggleState raises a toggle state property change, but not
+            // every screen reader acts on one, so say it outright. Only for a
+            // button the user is actually on, so that states updated in code
+            // stay silent.
+            if (hasKeyboardFocus (false))
+                AccessibilityHandler::postAnnouncement (getToggleState() ? TRANS ("checked") : TRANS ("unchecked"),
+                                                        AccessibilityHandler::AnnouncementPriority::high);
+
             return;
         }
     }
