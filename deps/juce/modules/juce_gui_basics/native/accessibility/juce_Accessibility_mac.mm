@@ -74,7 +74,7 @@ private:
             addMethod (@selector (isAccessibilityEnabled), [] (id self, SEL) -> BOOL
             {
                 if (auto* handler = getHandler (self))
-                    return handler->getComponent().isEnabled();
+                    return handler->isEnabled();
 
                 return NO;
             });
