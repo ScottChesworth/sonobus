@@ -97,6 +97,21 @@ public:
     void menuCommandInvoked (MenuBarModel*, const ApplicationCommandTarget::InvocationInfo&) override;
     /** @internal */
     std::unique_ptr<AccessibilityHandler> createAccessibilityHandler() override;
+    /** @internal */
+    void focusLost (FocusChangeType) override;
+
+    //==============================================================================
+    /** Moves keyboard focus onto the menu bar, so that the menus can be reached
+        without a mouse.
+
+        The left and right keys then move between the menu titles, return or the
+        down key opens the highlighted menu, and escape leaves the bar. Typically
+        called when the user presses the menu key for your application.
+
+        The bar takes keyboard focus only while it is being navigated this way,
+        so it does not otherwise appear in the tab order.
+    */
+    void startKeyboardNavigation();
 
 private:
     //==============================================================================
@@ -115,9 +130,18 @@ private:
     void updateItemComponents (const StringArray&);
     int indexOfItemComponent (AccessibleItemComponent*) const;
 
+    void stopKeyboardNavigation();
+    void announceItem (int);
+    void announceItemWhenSettled (int);
+    void showMenu (int, bool selectFirstItem);
+    int currentKeyboardItem() const;
+
     //==============================================================================
     MenuBarModel* model = nullptr;
     std::vector<std::unique_ptr<AccessibleItemComponent>> itemComponents;
+
+    bool keyboardNavigationActive = false;
+    Component::SafePointer<Component> componentThatHadFocus;
 
     Point<int> lastMousePos;
     int itemUnderMouse = -1, currentPopupIndex = -1, topLevelIndexDismissed = 0;
