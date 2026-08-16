@@ -121,6 +121,12 @@ public:
 
     void updateUseKeybindings();
 
+    // keeps button tooltips showing their current shortcut
+    void updateShortcutTooltips();
+
+    // speaks the new state after a shortcut, which nothing else reports
+    void announceCommandResult(const String & message);
+
     // after a side panel closes, put focus back on the button that toggles it
     void returnFocusToPanelToggle(Component * toggleButton);
 

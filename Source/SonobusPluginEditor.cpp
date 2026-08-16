@@ -1487,6 +1487,72 @@ void SonobusAudioProcessorEditor::updateUseKeybindings()
         addKeyListener (commandManager.getKeyMappings());
     }
 
+    updateShortcutTooltips();
+}
+
+// Shortcuts are worth knowing about, so put them in the tooltips, which are what
+// a screen reader reads as a control's help text. Only the versions with a
+// modifier: the plain keys some commands also have do nothing while focus is in
+// a text field, and space now activates whatever button you are on.
+void SonobusAudioProcessorEditor::updateShortcutTooltips()
+{
+    const auto shortcutPrefix = [this] (CommandID command) -> String
+    {
+        if (processor.getDisableKeyboardShortcuts())
+            return {};
+
+        auto keys = commandManager.getKeyMappings()->getKeyPressesAssignedToCommand (command);
+
+        for (auto & key : keys) {
+            if (! key.getModifiers().isAnyModifierKeyDown())
+                continue;
+
+            // JUCE writes these as "ctrl + G", which reads poorly aloud
+            return key.getTextDescription()
+                      .replace("ctrl + ", "Control+")
+                      .replace("command + ", "Command+")
+                      .replace("shift + ", "Shift+")
+                      .replace("option + ", "Option+")
+                      .replace("alt + ", "Alt+") + ". ";
+        }
+
+        return {};
+    };
+
+    struct Entry { SettableTooltipClient * control; CommandID command; };
+
+    const Entry entries[] = {
+        { mConnectButton.get(),      SonobusCommands::Connect },
+        { mSettingsButton.get(),     SonobusCommands::ShowOptions },
+        { mMainMuteButton.get(),     SonobusCommands::MuteAllInput },
+        { mMainRecvMuteButton.get(), SonobusCommands::MuteAllPeers },
+        { mRecordingButton.get(),    SonobusCommands::RecordToggle },
+        { mFileBrowseButton.get(),   SonobusCommands::OpenFile },
+        { mPlayButton.get(),         SonobusCommands::TogglePlayPause },
+        { mSkipBackButton.get(),     SonobusCommands::SkipBack },
+        { mLoopButton.get(),         SonobusCommands::ToggleLoop },
+        { mChatButton.get(),         SonobusCommands::ChatToggle },
+        { mSoundboardButton.get(),   SonobusCommands::SoundboardToggle },
+    };
+
+    for (auto & entry : entries) {
+        if (entry.control == nullptr) {
+            continue;
+        }
+
+        // drop a shortcut already in front, so toggling the setting or
+        // rebinding a key does not stack them up
+        auto description = entry.control->getTooltip();
+
+        for (auto * modifier : { "Control+", "Command+", "Shift+", "Option+", "Alt+" }) {
+            if (description.startsWith(modifier)) {
+                description = description.fromFirstOccurrenceOf(". ", false, false);
+                break;
+            }
+        }
+
+        entry.control->setTooltip(shortcutPrefix(entry.command) + description);
+    }
 }
 
 void SonobusAudioProcessorEditor::returnFocusToPanelToggle(Component * toggleButton)
@@ -5793,32 +5859,58 @@ void SonobusAudioProcessorEditor::getAllCommands (Array<CommandID>& cmds) {
 
 }
 
+// A shortcut changes something you cannot see, and nothing else speaks: the
+// button it acts on does not have focus. Keep it to the new state, in as few
+// words as carry it, since these are used on the fly.
+void SonobusAudioProcessorEditor::announceCommandResult(const String & message)
+{
+    AccessibilityHandler::postAnnouncement(message, AccessibilityHandler::AnnouncementPriority::high);
+}
+
 bool SonobusAudioProcessorEditor::perform (const InvocationInfo& info) {
     bool ret = true;
-    
+
+    // only for the shortcut: activating a button announces its own state
+    const bool fromKey = (info.invocationMethod == InvocationInfo::fromKeyPress);
+
     switch (info.commandID) {
         case SonobusCommands::MuteAllInput:
             DBG("got mute toggle!");
             mMainMuteButton->setToggleState(!mMainMuteButton->getToggleState(), sendNotification);
+            if (fromKey) {
+                announceCommandResult(mMainMuteButton->getToggleState() ? TRANS("muted") : TRANS("unmuted"));
+            }
             break;
         case SonobusCommands::MuteAllPeers:
             DBG("got mute peers toggle!");
             mMainRecvMuteButton->setToggleState(!mMainRecvMuteButton->getToggleState(), sendNotification);
+            if (fromKey) {
+                announceCommandResult(mMainRecvMuteButton->getToggleState() ? TRANS("others muted") : TRANS("others unmuted"));
+            }
             break;
         case SonobusCommands::TogglePlayPause:
             DBG("got play pause!");
             if (mPlayButton->isVisible()) {
                 mPlayButton->setToggleState(!mPlayButton->getToggleState(), sendNotification);
+                if (fromKey) {
+                    announceCommandResult(mPlayButton->getToggleState() ? TRANS("playing") : TRANS("paused"));
+                }
             }
             break;
         case SonobusCommands::StopAllSoundboardPlayback:
             if (mSoundboardView) {
                 mSoundboardView->stopAllSamples();
+                if (fromKey) {
+                    announceCommandResult(TRANS("playback stopped"));
+                }
             }
             break;
         case SonobusCommands::ToggleAllMonitorDelay:
             if (getInputChannelGroupsView()) {
                 getInputChannelGroupsView()->toggleAllMonitorDelay();
+                if (fromKey) {
+                    announceCommandResult(TRANS("monitor delay toggled"));
+                }
             }
             break;
         case SonobusCommands::ToggleFullInfoView:
@@ -5828,6 +5920,9 @@ bool SonobusAudioProcessorEditor::perform (const InvocationInfo& info) {
             break;
         case SonobusCommands::SkipBack:
             buttonClicked(mSkipBackButton.get());
+            if (fromKey) {
+                announceCommandResult(TRANS("back to start"));
+            }
             break;
         case SonobusCommands::ShowFileMenu:
             if (mMenuBar) {
@@ -5858,6 +5953,9 @@ bool SonobusAudioProcessorEditor::perform (const InvocationInfo& info) {
             DBG("got loop toggle!");
             if (mLoopButton->isVisible()) {
                 mLoopButton->setToggleState(!mLoopButton->getToggleState(), sendNotification);
+                if (fromKey) {
+                    announceCommandResult(mLoopButton->getToggleState() ? TRANS("looping") : TRANS("not looping"));
+                }
             }
             break;
         case SonobusCommands::TrimSelectionToNewFile:
@@ -5932,7 +6030,9 @@ bool SonobusAudioProcessorEditor::perform (const InvocationInfo& info) {
         case SonobusCommands::RecordToggle:
             DBG("got record toggle!");
             buttonClicked(mRecordingButton.get());
-
+            if (fromKey) {
+                announceCommandResult(mRecordingButton->getToggleState() ? TRANS("recording") : TRANS("recording stopped"));
+            }
             break;
         case SonobusCommands::CheckForNewVersion:   
             LatestVersionCheckerAndUpdater::getInstance()->checkForNewVersion (true); 

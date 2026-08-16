@@ -106,7 +106,7 @@ private:
     void timerCallback() override;
 
     int getItemAt (Point<int>);
-    void setItemUnderMouse (int);
+    void setItemUnderMouse (int, bool moveAccessibilityFocus = true);
     void setOpenItem (int);
     void updateItemUnderMouse (Point<int>);
     void repaintMenuItem (int);
